@@ -43,7 +43,17 @@ test("客户端模块导出 cordis 契约与侧栏注册", function () {
   assert.equal(typeof mod.apply, "function");
 });
 
-test("apply 注册「出稿」页签 + 两个 slot", function () {
+test("产品名：面板/工作台的标题统一为 X 出稿 / Outbox for X", function () {
+  const { STRINGS } = loadClient().__internals;
+  assert.equal(STRINGS.zh["app.title"], "X 出稿");
+  assert.equal(STRINGS.zh["wb.title"], "X 出稿");
+  assert.equal(STRINGS.zh["wb.docTitle"], "X 出稿");
+  assert.equal(STRINGS.en["app.title"], "Outbox for X");
+  assert.equal(STRINGS.en["wb.title"], "Outbox for X");
+  assert.equal(STRINGS.en["wb.docTitle"], "Outbox for X");
+});
+
+test("apply 注册「X 出稿」页签 + 两个 slot", function () {
   const mod = loadClient();
   const tabs = [];
   const slots = [];
@@ -65,7 +75,7 @@ test("apply 注册「出稿」页签 + 两个 slot", function () {
   assert.equal(tabs[0].kind, "post-draft");
   assert.equal(tabs[0].id, "post-draft");
   assert.equal(typeof tabs[0].title, "function");
-  assert.equal(tabs[0].title(), "出稿");
+  assert.equal(tabs[0].title(), "X 出稿");
   assert.deepEqual(slots, ["sidebar.right.pane.tab", "sidebar.right.pane.tab.title"]);
 });
 

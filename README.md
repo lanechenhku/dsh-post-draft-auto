@@ -38,14 +38,14 @@
 
 **面板和网页工作台是同一个仓库的两个视图，不是必须的**：只对话也能完整走完（出稿 → 复制 → 发 → 记台账）。
 
-**② 侧栏「✍ 出稿」面板**（装插件 + 重启 DSH 后出现）：右侧栏页签，列草稿、每行复制 EN/ZH、标已发；
+**② 侧栏「✍ X 出稿」面板**（装插件 + 重启 DSH 后出现）：右侧栏页签，列草稿、每行复制 EN/ZH、标已发；
 顶部还有一个**「工作台」按钮**，一键打开完整工作台（同源，见 ③）。细节见下文「工作台与侧栏面板」。
 
 **③ 网页工作台**（同一套实现、同一份数据，两条入口）：
 
 | 入口 | 怎么开 | 适用 |
 |---|---|---|
-| **面板按钮**（推荐） | 侧栏「✍ 出稿」面板顶部的「工作台」 | 装了插件并重启过 DSH：点一下就在新标签页打开，宿主同源 `/post-draft/workbench/`，不占端口 |
+| **面板按钮**（推荐） | 侧栏「✍ X 出稿」面板顶部的「工作台」 | 装了插件并重启过 DSH：点一下就在新标签页打开，宿主同源 `/post-draft/workbench/`，不占端口 |
 | **独立进程** | `npm start` → `http://127.0.0.1:4789` | 没装插件、只用 CLI，或者想把工作台单独开一个窗口 |
 
 工作台的三组同源路由：页面 `/post-draft/workbench/`、卡片图 `/post-draft/media/*`、它用的接口 `/post-draft/api/*`。
@@ -92,7 +92,7 @@ node bin/post-tool.mjs post_mark_posted --json '{"id":"<draft-id>"}'
 
 ## 工作台与侧栏面板
 
-![出稿工作台：左栏草稿列表、右栏英文主推 + 中文回复 + 卡片图 + 事实表](https://raw.githubusercontent.com/lanechenhku/dsh-post-draft-auto/main/docs/workbench.png)
+![X 出稿工作台：左栏草稿列表、右栏英文主推 + 中文回复 + 卡片图 + 事实表](https://raw.githubusercontent.com/lanechenhku/dsh-post-draft-auto/main/docs/workbench.png)
 
 上图是真实截图（一条 preprint 的草稿打在工作台里；草稿内容是演示用的中性示例，下同）：
 
@@ -106,23 +106,23 @@ node bin/post-tool.mjs post_mark_posted --json '{"id":"<draft-id>"}'
 
 | 开法 | 地址 | 什么时候用 |
 |---|---|---|
-| 侧栏「✍ 出稿」面板顶部的**「工作台」**按钮 | 宿主同源 `/post-draft/workbench/`：不占端口、不用 `npm start` | 装了插件并重启过 DSH：点一下就在新标签页打开 |
+| 侧栏「✍ X 出稿」面板顶部的**「工作台」**按钮 | 宿主同源 `/post-draft/workbench/`：不占端口、不用 `npm start` | 装了插件并重启过 DSH：点一下就在新标签页打开 |
 | 独立进程 | `npm start` → `http://127.0.0.1:4789` | 没装插件、只用 CLI，或者想单独开一个窗口 |
 
 按钮只在宿主真的挂了这条路由时才出现（面板启动时探一次，认页面里的 `post-draft-workbench` 标记）；
 宿主还是旧版本时按钮**直接不显示**，不会点了白 404。
 
-**侧栏「✍ 出稿」面板**（v0.3.0 起随插件提供）—— 不开网页工作台也能看草稿：
+**侧栏「✍ X 出稿」面板**（v0.3.0 起随插件提供）—— 不开网页工作台也能看草稿：
 
-![侧栏「✍ 出稿」面板：草稿列表、AI/模板标签、计权字数、复制与已发按钮](https://raw.githubusercontent.com/lanechenhku/dsh-post-draft-auto/main/docs/panel.png)
+![侧栏「✍ X 出稿」面板：草稿标题 + 状态胶囊、AI/模板标签与计权单行、待补告警行、分组的复制与已发按钮](https://raw.githubusercontent.com/lanechenhku/dsh-post-draft-auto/main/docs/panel.png)
 
 （面板要重启 DSH 才出现在侧栏里；上面这张是用同一份 `lib/client.js` 在 harness 页里渲染的，见 [docs/侧栏面板.md](https://github.com/lanechenhku/dsh-post-draft-auto/blob/main/docs/%E4%BE%A7%E6%A0%8F%E9%9D%A2%E6%9D%BF.md)。）
 
-- 位置：**右侧栏的页签选择器**里，名字「✍ 出稿」；装好（或更新）插件后要**完全退出 DSH（⌘Q）再启动**才会出现，客户端半部分在启动时加载
-- 每张草稿卡片：标题、`AI 生成 / 模板生成`、状态、`EN n/280 · ZH n/280`（超了变红）、guard 红条、待补前 4 条
-- 三个按钮：**复制 EN**、**复制 ZH**（都是服务端去过 markdown 的纯文本；剪贴板被拒时退化成选中文本，按 ⌘C）、**已发**（写台账；已发或被 guard 挡住时禁用）
+- 位置：**右侧栏的页签选择器**里，名字「✍ X 出稿」（英文界面 **Outbox for X**）；装好（或更新）插件后要**完全退出 DSH（⌘Q）再启动**才会出现，客户端半部分在启动时加载
+- 每张草稿卡片：标题 + 右上角状态胶囊、第二行 `AI 生成 / 模板生成` 与 `EN n/280 ZH n/280`（超了变红）、guard 红条；待补压成一行告警（悬停看全部条目）
+- 按钮分两组：主按钮**复制 EN**（更醒目）、次级**复制 ZH**（都是服务端去过 markdown 的纯文本；剪贴板被拒时退化成选中文本，按 ⌘C），分隔线后是弱化的**编辑 / 重新生成 / 语气**，最右是**已发**（写台账；已发或被 guard 挡住时禁用）
 - 顶部**「工作台」按钮**：在新标签页打开同源的完整工作台（编辑正文、重新渲染卡片、看事实表都在那边），端口和路径都不用记
-- **面板是只读视图**：改文案、重新出稿仍走网页工作台（点上面的「工作台」按钮直接打开）或让 agent 重写；面板不提供编辑 / 删除 / 重新渲染
+- **面板是只读视图**：卡片上的「编辑」只改正文，改完仍回列表；重新渲染卡片、看事实表、扫描源都在网页工作台（点上面的「工作台」按钮直接打开），面板不提供删除
 - 数据走宿主半部分注册的同源接口 `GET /post-draft/list`、`GET /post-draft/copy`、`POST /post-draft/mark-posted`，**不依赖 4789 那个进程**（网页工作台不开也能用）
 
 ## 硬性约束
@@ -197,7 +197,7 @@ desktop profile 由 Electron 独占，**不能用 `dsh plugin --profile desktop 
 4. **完全退出 DSH（⌘Q）再启动**
 
 只加依赖、不加 `dsh.profile.bundles` 不会加载——DSH 只从 bundles 层挂载插件。
-插件做四件事：**注册四个工具**、**往系统提示里加一段「怎么用这些工具写稿」的公告**、**给右侧栏加「✍ 出稿」页签**
+插件做四件事：**注册四个工具**、**往系统提示里加一段「怎么用这些工具写稿」的公告**、**给右侧栏加「✍ X 出稿」页签**
 （数据来自宿主上的 `/post-draft/*` 同源接口）、**把网页工作台挂到宿主的 `/post-draft/workbench/`**（面板顶部的「工作台」
 按钮就是它，不用 `npm start`）。装或更新后必须**完全退出 DSH 再启动**，否则浏览器半部分不会加载。
 装法就是把本仓库以 `link:` 依赖加进 DSH profile 的 `package.json`，再把这个包名写进 `dsh.profile.bundles`，重启 DSH 即生效（回滚：还原那份 `package.json` 备份后再重启）。
@@ -276,7 +276,7 @@ npm test        # = node --test tests/
 
 ## 相关文档
 
-- [docs/侧栏面板.md](https://github.com/lanechenhku/dsh-post-draft-auto/blob/main/docs/%E4%BE%A7%E6%A0%8F%E9%9D%A2%E6%9D%BF.md) —— 侧栏「出稿」面板的接线方式、验证步骤
+- [docs/侧栏面板.md](https://github.com/lanechenhku/dsh-post-draft-auto/blob/main/docs/%E4%BE%A7%E6%A0%8F%E9%9D%A2%E6%9D%BF.md) —— 侧栏「X 出稿」面板的接线方式、验证步骤
 - [docs/releases.md](https://github.com/lanechenhku/dsh-post-draft-auto/blob/main/docs/releases.md) —— 发布说明的写法（功能点只从这里取）
 - [skills/post-draft/SKILL.md](https://github.com/lanechenhku/dsh-post-draft-auto/blob/main/skills/post-draft/SKILL.md) —— 「我发了 X」触发的那套流程
 - [voice.md](https://github.com/lanechenhku/dsh-post-draft-auto/blob/main/voice.md) —— 语气约束
@@ -336,7 +336,7 @@ A typical input and output looks like this (DOI / link are placeholders):
 **The panel and the web workbench are two views of the same repository, not a requirement**: the conversation
 alone covers the whole loop (draft → copy → publish → ledger).
 
-**② Sidebar "✍ 出稿" panel** (appears after installing the plugin and restarting DSH): a right-sidebar tab
+**② Sidebar "Outbox for X" panel** (「✍ X 出稿」 in the Chinese UI; appears after installing the plugin and restarting DSH): a right-sidebar tab
 that lists drafts with per-row copy EN / copy ZH and a posted button, plus a **"Workbench"** button that opens
 the full workbench in one click (same origin, see ③) — see "Workbench and sidebar panel" below.
 
@@ -344,7 +344,7 @@ the full workbench in one click (same origin, see ③) — see "Workbench and si
 
 | Entry | How to open it | When |
 |---|---|---|
-| **Panel button** (recommended) | the **"Workbench"** button at the top of the "✍ 出稿" sidebar panel | plugin installed and DSH restarted: one click opens it in a new tab, same origin as the host (`/post-draft/workbench/`), no extra port |
+| **Panel button** (recommended) | the **"Workbench"** button at the top of the "Outbox for X" sidebar panel | plugin installed and DSH restarted: one click opens it in a new tab, same origin as the host (`/post-draft/workbench/`), no extra port |
 | **Standalone process** | `npm start` → `http://127.0.0.1:4789` | no plugin, CLI-only, or you want the workbench in its own window |
 
 The workbench uses three same-origin routes: the page `/post-draft/workbench/`, card images `/post-draft/media/*`,
@@ -415,27 +415,29 @@ The screenshot above is real (a preprint draft open in the workbench; the draft 
 
 | How | URL | When |
 |---|---|---|
-| The **"Workbench"** button at the top of the "✍ 出稿" sidebar panel | Same origin as the host: `/post-draft/workbench/` — no extra port, no `npm start` | Plugin installed and DSH restarted: one click opens it in a new tab |
+| The **"Workbench"** button at the top of the "Outbox for X" sidebar panel | Same origin as the host: `/post-draft/workbench/` — no extra port, no `npm start` | Plugin installed and DSH restarted: one click opens it in a new tab |
 | Standalone process | `npm start` → `http://127.0.0.1:4789` | No plugin, CLI only, or you want a separate window |
 
 The button only shows when the host really serves that route (the panel probes once on mount and looks for the
 `post-draft-workbench` marker in the page); on an older host the button is **hidden outright**, so it never
 opens a blank 404.
 
-**Sidebar "✍ 出稿" panel** (shipped with the plugin since v0.3.0) — the draft list without opening the web
+**Sidebar "Outbox for X" panel** (shipped with the plugin since v0.3.0) — the draft list without opening the web
 workbench:
 
-![The sidebar draft panel: draft list with AI/template tags, weighted counts, copy and mark-posted buttons](https://raw.githubusercontent.com/lanechenhku/dsh-post-draft-auto/main/docs/panel.png)
+![The Outbox for X panel: draft title with a status chip, AI/template tags and weighted counts on one line, a single-line to-fill warning, and grouped copy / mark-posted actions](https://raw.githubusercontent.com/lanechenhku/dsh-post-draft-auto/main/docs/panel.png)
 
 (The tab only appears after restarting DSH; the image above renders the same `lib/client.js` in a harness page — see [docs/侧栏面板.md](https://github.com/lanechenhku/dsh-post-draft-auto/blob/main/docs/%E4%BE%A7%E6%A0%8F%E9%9D%A2%E6%9D%BF.md).)
 
-- Where: in the **right sidebar's tab picker**, named "✍ 出稿". After installing or updating the plugin you must
+- Where: in the **right sidebar's tab picker**, named "Outbox for X" (「✍ X 出稿」 in the Chinese UI). After installing or updating the plugin you must
   **quit DSH completely (⌘Q) and start it again** — the client half loads at startup
-- Each draft card shows: title, `AI generated / template`, status, `EN n/280 · ZH n/280` (red over the limit),
-  a red guard banner, and the first four to-fill items
-- Three buttons per row: **copy EN**, **copy ZH** (plain text, markdown already stripped server-side; if the
-  clipboard is refused it selects the text and asks you to press ⌘C), and **posted** (writes the ledger;
-  disabled once published or while guarded)
+- Each draft card shows: the title with a status chip on the right, then `AI generated / template` and
+  `EN n/280 ZH n/280` on one line (red over the limit), a red guard banner, and the to-fill items folded into
+  one warning line (hover for all of them)
+- Two groups of buttons: **copy EN** as the primary action, then **copy ZH** (plain text, markdown already
+  stripped server-side; if the clipboard is refused it selects the text and asks you to press ⌘C); after a
+  divider the quieter **edit / rewrite / tone**, and on the far right **posted** (writes the ledger; disabled
+  once published or while guarded)
 - A **"Workbench"** button at the top opens the full same-origin workbench in a new tab (editing, card
   re-render and the fact table live there) — no port or path to remember
 - **The panel is a read-only view**: editing copy or re-drafting still means the web workbench (the button
@@ -530,7 +532,7 @@ unconditionally. Install by hand:
 
 The dependency alone does not load the plugin — DSH only mounts what is in the bundles layer. The plugin does
 four things: **registers the four tools**, **adds a short "how to use these tools when drafting" notice to the
-system prompt**, **adds the "✍ 出稿" tab to the right sidebar** (fed by same-origin `/post-draft/*` routes on the
+system prompt**, **adds the "Outbox for X" tab (「✍ X 出稿」) to the right sidebar** (fed by same-origin `/post-draft/*` routes on the
 host), and **mounts the web workbench on the host at `/post-draft/workbench/`** (that is the panel's "Workbench"
 button, no `npm start` needed). Quit DSH completely after installing or updating, otherwise the client half will
 not load.

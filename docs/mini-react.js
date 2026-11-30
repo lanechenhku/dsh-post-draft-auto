@@ -56,7 +56,16 @@ function useCallback(fn) {
 
 const React = { createElement, useState, useEffect, useCallback };
 
-function applyStyle(el, style) { if (style) { for (const k in style) el.style[k] = style[k]; } }
+// 与 React 一致：数字型样式值自动补 px（fontWeight/opacity/flex 这类无单位属性除外）。
+// 不补的话，harness 渲染出来的间距会和真实面板不一致（style.x = 7 在 CSSOM 里是非法值，会被丢掉）。
+const UNITLESS = { fontWeight: 1, opacity: 1, flex: 1, flexGrow: 1, flexShrink: 1, order: 1, zIndex: 1, lineHeight: 1, zoom: 1, tabSize: 1 };
+function applyStyle(el, style) {
+  if (!style) return;
+  for (const k in style) {
+    const v = style[k];
+    el.style[k] = typeof v === "number" && !UNITLESS[k] ? v + "px" : v;
+  }
+}
 
 function renderNode(node) {
   if (node === null || node === undefined || node === false || node === true) return document.createTextNode("");

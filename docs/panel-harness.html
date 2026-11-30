@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8" />
-<title>出稿面板（harness）</title>
+<title>X 出稿面板（harness）</title>
 <style>
   body { margin: 0; background: #0f172a; color: #e2e8f0; }
   #pane { width: 420px; height: 640px; border-right: 1px solid #1e293b; display: flex; flex-direction: column; }
@@ -15,7 +15,7 @@
 <div id="pane"></div>
 <div id="log"><b>harness</b>（真数据、桩 fetch）<div id="copied"></div></div>
 <script>
-window.__HARNESS__ = { data: {"ok":true,"total":3,"drafts":[{"id":"d-fixture-1","title":"Example preprint: a neutral demo title","status":"drafted","generatedBy":"model","sourceKey":"paper:demo:example-1","enWeight":194,"zhWeight":131,"limit":280,"pending":[],"blockers":[],"guard":null,"createdAt":"2026-11-18T00:00:00.000Z"},{"id":"d-fixture-2","title":"example-package","status":"drafted","generatedBy":"template","sourceKey":"npm:example-package@1.2.3","enWeight":84,"zhWeight":79,"limit":280,"pending":["要点：一句话说清这次最重要的变化","链接：仓库 / 发布页"],"blockers":[],"guard":null,"createdAt":"2026-11-18T00:00:00.000Z"},{"id":"d-fixture-3","title":"Example product v1.3.0","status":"drafted","generatedBy":"template","sourceKey":"site:example-product:v1.3.0","enWeight":83,"zhWeight":78,"limit":280,"pending":[],"blockers":[],"guard":"pending-rollout","createdAt":"2026-11-18T00:00:00.000Z"}]}, copyTexts: {"d-fixture-1":{"en":"New preprint: Example preprint, a neutral demo of the draft desk.\n\n· first bullet from the abstract\n· second bullet, with its source\n\nhttps://example.org/paper","zh":"新 preprint：Example preprint —— 出稿工作台的中性示例稿。\n\n· 摘要里的第一条要点\n· 第二条要点，同样来自摘要\n\nhttps://example.org/paper"},"d-fixture-2":{"en":"example-package 1.2.3 is out.\n\nhttps://example.org/package","zh":"example-package 1.2.3 已发布。\n\nhttps://example.org/package"},"d-fixture-3":{"en":"Example product v1.3.0 is out.\n\nhttps://example.org/product","zh":"Example product v1.3.0 已发布。"}} };
+window.__HARNESS__ = { data: {"ok":true,"total":4,"drafts":[{"id":"d-fixture-1","title":"Example preprint: a neutral demo title","status":"drafted","generatedBy":"model","sourceKey":"paper:demo:example-1","enWeight":194,"zhWeight":131,"limit":280,"pending":[],"blockers":[],"guard":null,"createdAt":"2026-11-18T00:00:00.000Z"},{"id":"d-fixture-2","title":"example-package","status":"drafted","generatedBy":"template","sourceKey":"npm:example-package@1.2.3","enWeight":84,"zhWeight":79,"limit":280,"pending":["要点：一句话说清这次最重要的变化","链接：仓库 / 发布页"],"blockers":[],"guard":null,"createdAt":"2026-11-18T00:00:00.000Z"},{"id":"d-fixture-3","title":"Example product v1.3.0","status":"drafted","generatedBy":"template","sourceKey":"site:example-product:v1.3.0","enWeight":83,"zhWeight":78,"limit":280,"pending":[],"blockers":[],"guard":"pending-rollout","createdAt":"2026-11-18T00:00:00.000Z"},{"id":"d-fixture-4","title":"Earlier demo post, already published","status":"published","generatedBy":"model","sourceKey":"site:example-earlier:v1.0.0","enWeight":120,"zhWeight":96,"limit":280,"pending":[],"blockers":[],"guard":null,"createdAt":"2026-11-10T00:00:00.000Z"}]}, copyTexts: {"d-fixture-1":{"en":"New preprint: Example preprint, a neutral demo of the draft desk.\n\n· first bullet from the abstract\n· second bullet, with its source\n\nhttps://example.org/paper","zh":"新 preprint：Example preprint —— X 出稿的中性示例稿。\n\n· 摘要里的第一条要点\n· 第二条要点，同样来自摘要\n\nhttps://example.org/paper"},"d-fixture-2":{"en":"example-package 1.2.3 is out.\n\nhttps://example.org/package","zh":"example-package 1.2.3 已发布。\n\nhttps://example.org/package"},"d-fixture-3":{"en":"Example product v1.3.0 is out.\n\nhttps://example.org/product","zh":"Example product v1.3.0 已发布。"}} };
 </script>
 <script>
 // 极简 React 替身：只够渲染本插件的面板
@@ -76,7 +76,16 @@ function useCallback(fn) {
 
 const React = { createElement, useState, useEffect, useCallback };
 
-function applyStyle(el, style) { if (style) { for (const k in style) el.style[k] = style[k]; } }
+// 与 React 一致：数字型样式值自动补 px（fontWeight/opacity/flex 这类无单位属性除外）。
+// 不补的话，harness 渲染出来的间距会和真实面板不一致（style.x = 7 在 CSSOM 里是非法值，会被丢掉）。
+const UNITLESS = { fontWeight: 1, opacity: 1, flex: 1, flexGrow: 1, flexShrink: 1, order: 1, zIndex: 1, lineHeight: 1, zoom: 1, tabSize: 1 };
+function applyStyle(el, style) {
+  if (!style) return;
+  for (const k in style) {
+    const v = style[k];
+    el.style[k] = typeof v === "number" && !UNITLESS[k] ? v + "px" : v;
+  }
+}
 
 function renderNode(node) {
   if (node === null || node === undefined || node === false || node === true) return document.createTextNode("");
@@ -221,7 +230,7 @@ window.__ModuleLoader__.load({
     // ---------- i18n（由 lib/i18n.mjs 生成，测试逐 key 比对） ----------
     const STRINGS = {
       "zh": {
-            "app.title": "出稿",
+            "app.title": "X 出稿",
             "app.refresh": "刷新",
             "app.lang": "EN",
             "app.langTitle": "切换到 English",
@@ -296,8 +305,8 @@ window.__ModuleLoader__.load({
             "toast.sent": "已投递到会话 {session}（{mode}），模型会接着重写",
             "toast.sendFallbackCopy": "投递失败（{reason}），已改为复制指令，粘到对话里即可",
             "toast.sendFailed": "投递失败：",
-            "wb.title": "出稿工作台",
-            "wb.docTitle": "出稿工作台",
+            "wb.title": "X 出稿",
+            "wb.docTitle": "X 出稿",
             "wb.tagline": "生成 → 复制 → 你自己去 X 发",
             "wb.collect": "扫描源",
             "wb.collecting": "扫描中…",
@@ -378,7 +387,7 @@ window.__ModuleLoader__.load({
             "wb.toast.loadFailed": "加载失败："
       },
       "en": {
-            "app.title": "Outbox",
+            "app.title": "Outbox for X",
             "app.refresh": "Refresh",
             "app.lang": "中文",
             "app.langTitle": "Switch to Chinese",
@@ -453,8 +462,8 @@ window.__ModuleLoader__.load({
             "toast.sent": "Sent to session {session} ({mode}); the model will rewrite it",
             "toast.sendFallbackCopy": "Send failed ({reason}); copied the prompt instead",
             "toast.sendFailed": "Send failed: ",
-            "wb.title": "Draft workbench",
-            "wb.docTitle": "Draft workbench",
+            "wb.title": "Outbox for X",
+            "wb.docTitle": "Outbox for X",
             "wb.tagline": "Draft → copy → post it to X yourself",
             "wb.collect": "Scan sources",
             "wb.collecting": "Scanning…",
@@ -670,37 +679,48 @@ window.__ModuleLoader__.load({
     // ---------- 样式 ----------
     const S = {
       root: { display: "flex", flexDirection: "column", height: "100%", minHeight: 0, font: "13px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" },
-      header: { display: "flex", alignItems: "center", gap: 6, padding: "8px 12px", borderBottom: "1px solid rgba(127,127,127,0.22)", flex: "0 0 auto" },
-      title: { fontWeight: 600, fontSize: 13, flex: 1 },
-      btn: { border: "1px solid rgba(127,127,127,0.32)", background: "transparent", color: "inherit", borderRadius: 6, padding: "2px 8px", fontSize: 11, cursor: "pointer" },
-      btnPrimary: { border: "1px solid rgba(127,127,127,0.32)", background: "rgba(127,127,127,0.12)", color: "inherit", borderRadius: 6, padding: "2px 8px", fontSize: 11, cursor: "pointer", fontWeight: 600 },
-      btnDisabled: { border: "1px solid rgba(127,127,127,0.16)", background: "transparent", color: "inherit", borderRadius: 6, padding: "2px 8px", fontSize: 11, opacity: 0.45, cursor: "not-allowed" },
+      header: { display: "flex", alignItems: "center", gap: 6, padding: "9px 12px", borderBottom: "1px solid rgba(127,127,127,0.18)", flex: "0 0 auto" },
+      title: { fontWeight: 600, fontSize: 13, letterSpacing: "0.2px", flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
+      btn: { border: "1px solid rgba(127,127,127,0.30)", background: "transparent", color: "inherit", borderRadius: 6, padding: "3px 9px", fontSize: 11, lineHeight: 1.45, cursor: "pointer", whiteSpace: "nowrap" },
+      btnPrimary: { border: "1px solid rgba(127,127,127,0.60)", background: "rgba(127,127,127,0.22)", color: "inherit", borderRadius: 6, padding: "3px 10px", fontSize: 11, lineHeight: 1.45, cursor: "pointer", fontWeight: 600, whiteSpace: "nowrap" },
+      btnQuiet: { border: "1px solid transparent", background: "transparent", color: "inherit", borderRadius: 6, padding: "3px 7px", fontSize: 11, lineHeight: 1.45, cursor: "pointer", opacity: 0.7, whiteSpace: "nowrap" },
+      btnDisabled: { border: "1px solid rgba(127,127,127,0.16)", background: "transparent", color: "inherit", borderRadius: 6, padding: "3px 9px", fontSize: 11, lineHeight: 1.45, opacity: 0.4, cursor: "not-allowed", whiteSpace: "nowrap" },
       langBtn: { border: "1px solid rgba(127,127,127,0.32)", background: "transparent", color: "inherit", borderRadius: 6, padding: "2px 7px", fontSize: 11, cursor: "pointer", minWidth: 30 },
       workbenchBtn: { border: "1px solid rgba(127,127,127,0.32)", background: "transparent", color: "inherit", borderRadius: 6, padding: "2px 8px", fontSize: 11, cursor: "pointer", textDecoration: "none", whiteSpace: "nowrap" },
-      body: { overflowY: "auto", padding: "8px 12px 16px", flex: "1 1 auto", minHeight: 0 },
-      card: { border: "1px solid rgba(127,127,127,0.22)", borderRadius: 8, padding: "8px 10px", marginBottom: 10 },
-      cardTop: { display: "flex", alignItems: "baseline", gap: 6, flexWrap: "wrap" },
-      cardTitle: { fontWeight: 600, fontSize: 12.5, flex: "1 1 100%", wordBreak: "break-word", marginBottom: 3 },
+      body: { overflowY: "auto", padding: "10px 12px 16px", flex: "1 1 auto", minHeight: 0 },
+      card: { border: "1px solid rgba(127,127,127,0.20)", borderRadius: 10, padding: "10px 11px", marginBottom: 9, background: "rgba(127,127,127,0.035)" },
+      cardTop: { display: "flex", alignItems: "flex-start", gap: 8 },
+      cardTitle: { flex: "1 1 auto", minWidth: 0, fontWeight: 600, fontSize: 12.5, lineHeight: 1.45, wordBreak: "break-word" },
+      statusChip: { flex: "0 0 auto", marginTop: 1, fontSize: 10, padding: "1px 7px", borderRadius: 999, border: "1px solid rgba(127,127,127,0.35)", opacity: 0.8, whiteSpace: "nowrap" },
+      metaRow: { display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap", marginTop: 6 },
+      weightGroup: { display: "flex", alignItems: "center", marginLeft: "auto" },
+      weightLast: { fontSize: 11, opacity: 0.62, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", marginLeft: 7 },
+      weightLastOver: { fontSize: 11, color: "#f87171", fontWeight: 600, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", marginLeft: 7 },
       tag: { fontSize: 10, padding: "1px 6px", borderRadius: 999, border: "1px solid rgba(127,127,127,0.35)", opacity: 0.85, whiteSpace: "nowrap" },
-      tagAI: { fontSize: 10, padding: "1px 6px", borderRadius: 999, border: "1px solid rgba(56,189,248,0.55)", color: "#7dd3fc", whiteSpace: "nowrap" },
-      tagEdited: { fontSize: 10, padding: "1px 6px", borderRadius: 999, border: "1px solid rgba(251,191,36,0.55)", color: "#fbbf24", whiteSpace: "nowrap" },
-      weight: { fontSize: 11, opacity: 0.6, marginLeft: 4, fontVariantNumeric: "tabular-nums" },
-      weightOver: { fontSize: 11, color: "#f87171", marginLeft: 4, fontWeight: 600, fontVariantNumeric: "tabular-nums" },
-      actions: { display: "flex", gap: 6, marginTop: 7, flexWrap: "wrap", alignItems: "center" },
+      tagAI: { fontSize: 10, padding: "1px 6px", borderRadius: 999, border: "1px solid rgba(56,189,248,0.55)", background: "rgba(56,189,248,0.14)", color: "inherit", whiteSpace: "nowrap" },
+      tagEdited: { fontSize: 10, padding: "1px 6px", borderRadius: 999, border: "1px solid rgba(251,191,36,0.55)", background: "rgba(251,191,36,0.14)", color: "inherit", whiteSpace: "nowrap" },
+      weight: { fontSize: 11, opacity: 0.62, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+      weightOver: { fontSize: 11, color: "#f87171", fontWeight: 600, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+      actions: { display: "flex", gap: 6, marginTop: 9, flexWrap: "wrap", alignItems: "center" },
+      actionsSpacer: { flex: "1 1 auto" },
+      actionSep: { width: 1, height: 14, background: "rgba(127,127,127,0.22)", margin: "0 2px" },
       toneSelect: { border: "1px solid rgba(127,127,127,0.32)", background: "transparent", color: "inherit", borderRadius: 6, fontSize: 11, padding: "2px 4px" },
-      pending: { marginTop: 7, padding: "6px 8px", borderRadius: 6, background: "rgba(251,191,36,0.12)", border: "1px solid rgba(251,191,36,0.35)", fontSize: 11.5 },
-      pendingTitle: { fontWeight: 600, marginBottom: 2 },
-      guard: { marginTop: 7, padding: "6px 8px", borderRadius: 6, background: "rgba(248,113,113,0.12)", border: "1px solid rgba(248,113,113,0.4)", fontSize: 11.5 },
-      empty: { opacity: 0.55, fontSize: 12, padding: "24px 8px", textAlign: "center", lineHeight: 1.7 },
+      pending: { display: "flex", alignItems: "center", gap: 6, marginTop: 7, padding: "4px 8px", borderRadius: 6, background: "rgba(251,191,36,0.10)", borderLeft: "2px solid rgba(251,191,36,0.65)", fontSize: 11, minWidth: 0 },
+      guard: { display: "flex", alignItems: "center", gap: 6, marginTop: 7, padding: "4px 8px", borderRadius: 6, background: "rgba(248,113,113,0.10)", borderLeft: "2px solid rgba(248,113,113,0.6)", fontSize: 11, minWidth: 0 },
+      noteIcon: { flex: "0 0 auto", fontSize: 10.5, opacity: 0.9 },
+      noteText: { flex: "1 1 auto", minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", opacity: 0.92 },
+      empty: { margin: "8px 0", padding: "30px 12px", border: "1px dashed rgba(127,127,127,0.25)", borderRadius: 10, textAlign: "center", lineHeight: 1.7 },
+      emptyTitle: { fontSize: 12.5, fontWeight: 600, opacity: 0.75, marginBottom: 4 },
+      emptyHint: { fontSize: 11.5, opacity: 0.55 },
       error: { color: "#ff9a9a", fontSize: 12, padding: "6px 0" },
       toast: { margin: "6px 12px 0", padding: "6px 9px", borderRadius: 6, fontSize: 11.5, background: "rgba(20,184,166,0.16)", border: "1px solid rgba(20,184,166,0.4)" },
       toastError: { margin: "6px 12px 0", padding: "6px 9px", borderRadius: 6, fontSize: 11.5, background: "rgba(248,113,113,0.16)", border: "1px solid rgba(248,113,113,0.45)" },
-      archivedToggle: { display: "flex", alignItems: "center", gap: 6, width: "100%", marginTop: 4, padding: "5px 2px", border: "none", borderTop: "1px solid rgba(127,127,127,0.2)", background: "transparent", color: "inherit", font: "inherit", fontSize: 11.5, opacity: 0.62, cursor: "pointer", textAlign: "left" },
-      archivedChevron: { fontSize: 10, width: 12, flex: "0 0 auto", opacity: 0.8 },
+      archivedToggle: { display: "flex", alignItems: "center", gap: 8, width: "100%", marginTop: 10, padding: "8px 2px 6px", border: "none", borderTop: "1px solid rgba(127,127,127,0.18)", background: "transparent", color: "inherit", font: "inherit", fontSize: 11.5, opacity: 0.7, cursor: "pointer", textAlign: "left" },
+      archivedChevron: { fontSize: 10, width: 12, flex: "0 0 auto", opacity: 0.85 },
       archivedCount: { flex: "1 1 auto" },
-      archivedCard: { display: "flex", alignItems: "baseline", gap: 6, flexWrap: "wrap", padding: "4px 2px 5px", borderBottom: "1px dashed rgba(127,127,127,0.14)", opacity: 0.72 },
-      archivedTitle: { flex: "1 1 100%", fontSize: 11.5, wordBreak: "break-word", lineHeight: 1.35 },
-      archivedEmpty: { padding: "2px 2px 4px", fontSize: 11, opacity: 0.45 },
+      archivedCard: { display: "flex", alignItems: "center", gap: 6, padding: "5px 2px", borderBottom: "1px dashed rgba(127,127,127,0.12)", opacity: 0.72 },
+      archivedTitle: { flex: "1 1 auto", minWidth: 0, fontSize: 11.5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
+      archivedEmpty: { padding: "2px 2px 6px", fontSize: 11, opacity: 0.5 },
       staleBox: { margin: "8px 12px 0", padding: "6px 9px", borderRadius: 6, fontSize: 11.5, background: "rgba(251,191,36,0.14)", border: "1px solid rgba(251,191,36,0.45)" },
       settingsBox: { margin: "0 12px 8px", padding: "8px 10px", border: "1px solid rgba(127,127,127,0.28)", borderRadius: 8, background: "rgba(127,127,127,0.06)", fontSize: 11.5, flex: "0 0 auto" },
       settingsRow: { display: "flex", alignItems: "center", gap: 8, margin: "5px 0", flexWrap: "wrap" },
@@ -860,6 +880,14 @@ window.__ModuleLoader__.load({
       return h("span", { style }, props.children);
     }
 
+    // 待补项压成一行：前两条 + 剩余条数（完整内容放在 title，悬停可看）
+    function pendingSummary(items) {
+      const list = Array.isArray(items) ? items : [];
+      const head = list.slice(0, 2).join(" · ");
+      const rest = list.length > 2 ? " · +" + (list.length - 2) : "";
+      return head + rest;
+    }
+
     // ---------- 编辑面板（受控 textarea + 实时计权） ----------
     function EditBox(props) {
       const lang = props.lang;
@@ -913,19 +941,26 @@ window.__ModuleLoader__.load({
         { style: S.card },
         h("div", { style: S.cardTop },
           h("span", { style: S.cardTitle }, draft.title || draft.id),
+          h("span", { style: S.statusChip }, translate(lang, STATUS_KEYS[draft.status] || draft.status))
+        ),
+        h("div", { style: S.metaRow },
           h(Badge, { ai: draft.generatedBy === "model" }, translate(lang, draft.generatedBy === "model" ? "card.ai" : "card.template")),
           draft.edited ? h(Badge, { edited: true }, translate(lang, "card.edited")) : null,
-          h(Badge, null, translate(lang, STATUS_KEYS[draft.status] || draft.status)),
-          h("span", { style: over ? S.weightOver : S.weight }, "EN " + draft.enWeight + "/" + draft.limit),
-          h("span", { style: over ? S.weightOver : S.weight }, "ZH " + draft.zhWeight + "/" + draft.limit)
+          h("span", { style: S.weightGroup },
+            h("span", { style: over ? S.weightOver : S.weight }, "EN " + draft.enWeight + "/" + draft.limit),
+            h("span", { style: over ? S.weightLastOver : S.weightLast }, "ZH " + draft.zhWeight + "/" + draft.limit)
+          )
         ),
         blocked
-          ? h("div", { style: S.guard }, translate(lang, "guard.prefix") + translate(lang, draft.guard === "pending-rollout" ? "guard.pendingRollout" : "guard.onlineNewer"))
+          ? h("div", { style: S.guard },
+              h("span", { style: S.noteIcon }, "!"),
+              h("span", { style: S.noteText }, translate(lang, "guard.prefix") + translate(lang, draft.guard === "pending-rollout" ? "guard.pendingRollout" : "guard.onlineNewer"))
+            )
           : null,
         draft.pending && draft.pending.length
-          ? h("div", { style: S.pending },
-              h("div", { style: S.pendingTitle }, translate(lang, "pending.title", { n: draft.pending.length })),
-              draft.pending.slice(0, 4).map(function (item, index) { return h("div", { key: "p" + index }, "· " + item); })
+          ? h("div", { style: S.pending, title: draft.pending.join("\n") },
+              h("span", { style: S.noteIcon }, "⚠"),
+              h("span", { style: S.noteText }, translate(lang, "pending.title", { n: draft.pending.length }) + " · " + pendingSummary(draft.pending))
             )
           : null,
         editing
@@ -947,19 +982,20 @@ window.__ModuleLoader__.load({
               }, translate(lang, "card.copyEn")),
               h("button", {
                 type: "button",
-                style: blocked ? S.btnDisabled : S.btnPrimary,
+                style: blocked ? S.btnDisabled : S.btn,
                 disabled: blocked,
                 onClick: function () { props.onCopy(draft.id, "zh"); }
               }, translate(lang, "card.copyZh")),
+              h("span", { style: S.actionSep }),
               h("button", {
                 type: "button",
-                style: blocked ? S.btnDisabled : S.btn,
+                style: blocked ? S.btnDisabled : S.btnQuiet,
                 disabled: blocked,
                 onClick: function () { props.onEdit(draft.id); }
               }, translate(lang, "card.edit")),
               h("button", {
                 type: "button",
-                style: blocked ? S.btnDisabled : S.btn,
+                style: blocked ? S.btnDisabled : S.btnQuiet,
                 disabled: blocked,
                 onClick: function () { props.onRegenerate(draft.id, props.tone); }
               }, translate(lang, "card.regenerate")),
@@ -975,6 +1011,7 @@ window.__ModuleLoader__.load({
                     })
                   )
                 : null,
+              h("span", { style: S.actionsSpacer }),
               h("button", {
                 type: "button",
                 style: canPost ? S.btn : S.btnDisabled,
@@ -993,9 +1030,11 @@ window.__ModuleLoader__.load({
         h("span", { style: S.archivedTitle }, draft.title || draft.id),
         h(Badge, { ai: draft.generatedBy === "model" }, translate(lang, draft.generatedBy === "model" ? "card.ai" : "card.template")),
         draft.edited ? h(Badge, { edited: true }, translate(lang, "card.edited")) : null,
-        h(Badge, null, translate(lang, STATUS_KEYS[draft.status] || draft.status)),
-        h("span", { style: over ? S.weightOver : S.weight }, "EN " + draft.enWeight + "/" + draft.limit),
-        h("span", { style: over ? S.weightOver : S.weight }, "ZH " + draft.zhWeight + "/" + draft.limit)
+        h("span", { style: S.statusChip }, translate(lang, STATUS_KEYS[draft.status] || draft.status)),
+        h("span", { style: S.weightGroup },
+          h("span", { style: over ? S.weightOver : S.weight }, "EN " + draft.enWeight + "/" + draft.limit),
+          h("span", { style: over ? S.weightLastOver : S.weightLast }, "ZH " + draft.zhWeight + "/" + draft.limit)
+        )
       );
     }
 
@@ -1337,8 +1376,8 @@ window.__ModuleLoader__.load({
           state.loading && state.drafts.length === 0 ? h("div", { style: S.empty }, t("loading")) : null,
           !state.loading && !state.error && state.drafts.length === 0
             ? h("div", { style: S.empty },
-                h("div", null, t("empty.title")),
-                h("div", null, t("empty.hint"))
+                h("div", { style: S.emptyTitle }, t("empty.title")),
+                h("div", { style: S.emptyHint }, t("empty.hint"))
               )
             : null,
           groups.active.map(function (draft) {

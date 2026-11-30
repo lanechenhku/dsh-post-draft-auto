@@ -18,3 +18,6 @@ config.local.json
 
 # 日志
 *.log
+
+# docs/shot.mjs 跑出来的 DOM dump（调试用，不进版本库）
+docs/panel-copy-dom.html

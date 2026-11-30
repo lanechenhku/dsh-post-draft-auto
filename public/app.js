@@ -1,11 +1,11 @@
-/* 出稿工作台前端：无框架、无构建、只调本机 /api。界面文案全部走 window.DSH_I18N（与 lib/i18n.mjs 同源） */
+/* X 出稿工作台前端：无框架、无构建、只调本机 /api。界面文案全部走 window.DSH_I18N（与 lib/i18n.mjs 同源） */
 (function () {
   "use strict";
 
   // 文案表由 lib/i18n.mjs 生成（tests/i18n.test.mjs 比对两者，防止漂移）
   var STRINGS = {
     "zh": {
-        "app.title": "出稿",
+        "app.title": "X 出稿",
         "app.refresh": "刷新",
         "app.lang": "EN",
         "app.langTitle": "切换到 English",
@@ -80,8 +80,8 @@
         "toast.sent": "已投递到会话 {session}（{mode}），模型会接着重写",
         "toast.sendFallbackCopy": "投递失败（{reason}），已改为复制指令，粘到对话里即可",
         "toast.sendFailed": "投递失败：",
-        "wb.title": "出稿工作台",
-        "wb.docTitle": "出稿工作台",
+        "wb.title": "X 出稿",
+        "wb.docTitle": "X 出稿",
         "wb.tagline": "生成 → 复制 → 你自己去 X 发",
         "wb.collect": "扫描源",
         "wb.collecting": "扫描中…",
@@ -162,7 +162,7 @@
         "wb.toast.loadFailed": "加载失败："
     },
     "en": {
-        "app.title": "Outbox",
+        "app.title": "Outbox for X",
         "app.refresh": "Refresh",
         "app.lang": "中文",
         "app.langTitle": "Switch to Chinese",
@@ -237,8 +237,8 @@
         "toast.sent": "Sent to session {session} ({mode}); the model will rewrite it",
         "toast.sendFallbackCopy": "Send failed ({reason}); copied the prompt instead",
         "toast.sendFailed": "Send failed: ",
-        "wb.title": "Draft workbench",
-        "wb.docTitle": "Draft workbench",
+        "wb.title": "Outbox for X",
+        "wb.docTitle": "Outbox for X",
         "wb.tagline": "Draft → copy → post it to X yourself",
         "wb.collect": "Scan sources",
         "wb.collecting": "Scanning…",

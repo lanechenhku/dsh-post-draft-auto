@@ -11,7 +11,7 @@ const root = path.resolve(here, "..");
 
 const data = {
   ok: true,
-  total: 3,
+  total: 4,
   drafts: [
     {
       id: "d-fixture-1",
@@ -54,6 +54,21 @@ const data = {
       blockers: [],
       guard: "pending-rollout",
       createdAt: "2026-11-18T00:00:00.000Z"
+    },
+    {
+      // 已发的一条：用来渲染折叠的「已发 n」区（用户截图里只有一行，看不出来是什么）
+      id: "d-fixture-4",
+      title: "Earlier demo post, already published",
+      status: "published",
+      generatedBy: "model",
+      sourceKey: "site:example-earlier:v1.0.0",
+      enWeight: 120,
+      zhWeight: 96,
+      limit: 280,
+      pending: [],
+      blockers: [],
+      guard: null,
+      createdAt: "2026-11-10T00:00:00.000Z"
     }
   ]
 };
@@ -61,7 +76,7 @@ const data = {
 const copyTexts = {
   "d-fixture-1": {
     en: "New preprint: Example preprint, a neutral demo of the draft desk.\n\n· first bullet from the abstract\n· second bullet, with its source\n\nhttps://example.org/paper",
-    zh: "新 preprint：Example preprint —— 出稿工作台的中性示例稿。\n\n· 摘要里的第一条要点\n· 第二条要点，同样来自摘要\n\nhttps://example.org/paper"
+    zh: "新 preprint：Example preprint —— X 出稿的中性示例稿。\n\n· 摘要里的第一条要点\n· 第二条要点，同样来自摘要\n\nhttps://example.org/paper"
   },
   "d-fixture-2": {
     en: "example-package 1.2.3 is out.\n\nhttps://example.org/package",

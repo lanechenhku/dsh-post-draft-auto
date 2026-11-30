@@ -1,4 +1,4 @@
-# dsh-post-draft-auto：把出稿工作台的四个工具挂进宿主进程
+# dsh-post-draft-auto：把 X 出稿的四个工具挂进宿主进程
 # 安装（手工，profile 的 link: 依赖 + bundles）：
 #   1) 在 ~/.dsh/profiles/desktop/package.json 的 dependencies 加
 #        "dsh-post-draft-auto": "link:<path-to-this-repo>"
