@@ -1,6 +1,6 @@
 {
   "name": "dsh-post-draft-auto",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "type": "module",
   "description": "Local draft desk for DeepSeek Harness: post_facts pulls sourced facts (new release, npm package, blog post, paper DOI, any URL), the model writes EN + ZH posts and a card, and you paste them into X yourself. The workbench opens from the side panel, no extra port. Zero dependencies, no X API, no credentials.",
   "repository": {
