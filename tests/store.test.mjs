@@ -93,3 +93,95 @@ test("guard 变化会刷新草稿并把历史记下来", function () {
   assert.equal(after.guard, null);
   assert.ok(after.history.some(function (h) { return h.event === "guard-changed"; }));
 });
+
+// ---------- 旧文新发：复制一份回待发区（原条目/台账都不动） ----------
+
+test("旧文新发：已发条目复制成新草稿，原条目与台账一个字都不变", function () {
+  const a = store.createDraft(ghCandidate("v5.0.0"), config, {});
+  assert.equal(store.setStatus(a.draft.id, "published", { note: "posted" }).ok, true);
+  const postedBefore = store.readPosted().length;
+  const ledgerBefore = fs.readFileSync(store.POSTED_FILE, "utf8");
+  const originalBefore = store.getDraft(a.draft.id);
+
+  const revived = store.reviveDraft(a.draft.id, config);
+  assert.equal(revived.ok, true);
+  assert.equal(revived.from, a.draft.id);
+
+  const d = revived.draft;
+  assert.notEqual(d.id, a.draft.id, "必须是新 id");
+  assert.equal(d.status, "drafted", "新副本回到待发");
+  assert.equal(new Date(d.createdAt).toISOString(), d.createdAt, "createdAt 是现在的时间戳");
+  assert.equal(d.enText, originalBefore.enText, "EN 正文照搬");
+  assert.equal(d.zhText, originalBefore.zhText, "ZH 正文照搬");
+  assert.equal(d.enWeight, originalBefore.enWeight);
+  assert.equal(d.zhWeight, originalBefore.zhWeight);
+  assert.equal(d.limit, originalBefore.limit);
+  assert.deepEqual(d.source, originalBefore.source);
+  assert.deepEqual(d.card, originalBefore.card);
+  assert.equal(d.sourceKey, "github:o/r@v5.0.0#revived-1", "sourceKey 加 #revived-n，绕开同源去重");
+  assert.equal(d.revivedFrom, a.draft.id);
+  assert.ok(d.history.some(function (h) {
+    return h.event === "revived" && h.note.indexOf("revived from " + a.draft.id) !== -1;
+  }), "history 要记 revived from 原 id");
+
+  assert.deepEqual(store.getDraft(a.draft.id), originalBefore, "原已发条目不能被改（状态/正文/history 都不能动）");
+  assert.equal(store.readPosted().length, postedBefore, "台账条数不能变 —— 这条发过一次是事实");
+  assert.equal(fs.readFileSync(store.POSTED_FILE, "utf8"), ledgerBefore, "台账文件必须逐字节不变");
+});
+
+test("旧文新发：同一篇反复启用不会撞 sourceKey，也不会被 createDraft 的去重挡住", function () {
+  const a = store.createDraft(ghCandidate("v6.0.0"), config, {});
+  assert.equal(store.setStatus(a.draft.id, "published").ok, true);
+
+  const first = store.reviveDraft(a.draft.id, config);
+  assert.equal(first.ok, true);
+  assert.equal(first.draft.sourceKey, "github:o/r@v6.0.0#revived-1");
+
+  // 副本发掉后再启用副本：key 继续往后排，而不是 #revived-1#revived-1
+  assert.equal(store.setStatus(first.draft.id, "published").ok, true);
+  const second = store.reviveDraft(first.draft.id, config);
+  assert.equal(second.ok, true);
+  assert.equal(second.draft.sourceKey, "github:o/r@v6.0.0#revived-2");
+  assert.notEqual(second.draft.id, first.draft.id);
+
+  // 再启用原条目：仍然是 #revived-3，每次都是新草稿
+  const third = store.reviveDraft(a.draft.id, config);
+  assert.equal(third.ok, true);
+  assert.equal(third.draft.sourceKey, "github:o/r@v6.0.0#revived-3");
+
+  const all = store.listDrafts();
+  assert.equal(store.getDraft(a.draft.id).status, "published", "原条目还在已发");
+  assert.equal(all.filter(function (d) { return d.revivedFrom === a.draft.id; }).length, 2);
+  assert.equal(all.filter(function (d) { return d.revivedFrom === first.draft.id; }).length, 1);
+});
+
+test("旧文新发：丢弃条目也能启用；pending 照搬，guard 清掉但原因记进 history", function () {
+  const cand = ghCandidate("v7.0.0");
+  cand.pending = ["要点：补一句"];
+  cand.guard = { kind: "pending-rollout", online: "v6.9.0", local: "v7.0.0", message: "部署没上线" };
+  const a = store.createDraft(cand, config, {});
+  assert.equal(store.setStatus(a.draft.id, "discarded").ok, true);
+
+  const r = store.reviveDraft(a.draft.id, config);
+  assert.equal(r.ok, true);
+  assert.equal(r.draft.status, "drafted");
+  assert.deepEqual(r.draft.pending, ["要点：补一句"], "正文原样复制，待补项仍然成立 → 保留");
+  assert.equal(r.draft.guard, null, "guard 是来源当时的发布闸门，不该挡住新副本");
+  assert.ok(r.draft.history.some(function (h) { return h.note.indexOf("guard dropped: pending-rollout") !== -1; }),
+    "清掉 guard 但要把原因留在 history 里");
+  assert.equal(store.getDraft(a.draft.id).status, "discarded", "原丢弃条目不变");
+});
+
+test("旧文新发：待发/已复制不能启用；不存在的 id 返回 not_found", function () {
+  const a = store.createDraft(ghCandidate("v8.0.0"), config, {});
+  const r = store.reviveDraft(a.draft.id, config);
+  assert.equal(r.ok, false);
+  assert.equal(r.code, "bad_status");
+  assert.equal(r.from, "drafted");
+  assert.equal(store.listDrafts().filter(function (d) { return d.revivedFrom === a.draft.id; }).length, 0);
+
+  const missing = store.reviveDraft("d-nope", config);
+  assert.equal(missing.ok, false);
+  assert.equal(missing.code, "not_found");
+});
+

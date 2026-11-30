@@ -46,6 +46,20 @@
         "arch.expand": "展开已发/丢弃",
         "arch.collapse": "收起已发/丢弃",
         "arch.emptyActive": "待发区空了 —— 展开下面的组看已发/丢弃",
+        "arch.loading": "读取正文…",
+        "arch.loadFailed": "正文读取失败：",
+        "arch.retry": "重试",
+        "arch.noRoute": "面板没接上取正文的接口（宿主版本不一致？）",
+        "arch.meta.sourceText": "来源：{value}",
+        "arch.meta.publishedText": "发布于 {value}",
+        "arch.meta.updatedText": "更新于 {value}",
+        "arch.meta.noteText": "备注：{value}",
+        "arch.guard.detail": "线上 {online} / 本地 {local}",
+        "arch.revive": "重新启用",
+        "arch.reviveTitle": "复制一份到待发区，可以改，也可以再发一次",
+        "arch.reviveBusy": "复制中…",
+        "toast.revived": "已复制到待发区",
+        "toast.reviveFailed": "重新启用失败：",
         "toast.copied": "已复制{what}（{method}）",
         "toast.copiedEn": "英文主推",
         "toast.copiedZh": "中文回复",
@@ -151,7 +165,7 @@
         "wb.toast.posted": "已记录到台账（同 source_key 不会再出稿）",
         "wb.toast.pendingLeft": "还有待补内容未处理",
         "wb.toast.blockedLeft": "有未溯源的数字，先改稿",
-        "wb.confirm.discard": "丢弃后这条不会再出现在列表里（同 source_key 也不会再自动出稿）。确定？",
+        "wb.confirm.discard": "丢弃后这条不再出现在待发区（同 source_key 也不会再自动出稿）。确定？",
         "wb.toast.rendered": "卡片已重新渲染（{engine}）",
         "wb.toast.renderFailed": "渲染失败：",
         "wb.toast.collect": "扫描完成：新建 {created} · 更新 {updated} · 跳过 {dups} · 错误 {errors}",
@@ -205,6 +219,20 @@
         "arch.expand": "Show posted / discarded",
         "arch.collapse": "Hide posted / discarded",
         "arch.emptyActive": "Nothing waiting — open the group below for posted / discarded",
+        "arch.loading": "Loading text…",
+        "arch.loadFailed": "Could not load the text: ",
+        "arch.retry": "Retry",
+        "arch.noRoute": "This panel has no text fetcher wired (host build mismatch?)",
+        "arch.meta.sourceText": "Source: {value}",
+        "arch.meta.publishedText": "Posted {value}",
+        "arch.meta.updatedText": "Updated {value}",
+        "arch.meta.noteText": "Note: {value}",
+        "arch.guard.detail": "online {online} / local {local}",
+        "arch.revive": "Reuse",
+        "arch.reviveTitle": "Copy this into the to-send list — edit it, or post it again",
+        "arch.reviveBusy": "Copying…",
+        "toast.revived": "Copied into the to-send list",
+        "toast.reviveFailed": "Could not reuse this draft: ",
         "toast.copied": "Copied {what} ({method})",
         "toast.copiedEn": "the English post",
         "toast.copiedZh": "the Chinese reply",
@@ -310,7 +338,7 @@
         "wb.toast.posted": "Logged as posted; same source_key will not draft again",
         "wb.toast.pendingLeft": "Some placeholders are still unfilled",
         "wb.toast.blockedLeft": "Unsourced numbers found — fix the draft first",
-        "wb.confirm.discard": "Discarded drafts leave the list and will not be auto-drafted again for the same source_key. Continue?",
+        "wb.confirm.discard": "A discarded draft leaves the to-send area and will not be auto-drafted again for the same source_key. Continue?",
         "wb.toast.rendered": "Card re-rendered ({engine})",
         "wb.toast.renderFailed": "Render failed: ",
         "wb.toast.collect": "Scan done: {created} new · {updated} updated · {dups} duplicates · {errors} errors",
@@ -652,6 +680,9 @@
       '<button class="primary" id="saveBtn">' + esc(T("wb.save")) + "</button>" +
       '<button id="copiedBtn">' + esc(T("wb.markCopied")) + "</button>" +
       '<button class="primary" id="publishedBtn"' + (d.guard ? " disabled" : "") + ">" + esc(T("wb.publish")) + "</button>" +
+      ((d.status === "published" || d.status === "discarded")
+        ? '<button id="reviveBtn" title="' + esc(T("arch.reviveTitle")) + '">' + esc(T("arch.revive")) + "</button>"
+        : "") +
       '<div class="spacer"></div>' +
       '<button class="danger" id="discardBtn">' + esc(T("wb.discard")) + "</button>" +
       "</div>";
@@ -678,6 +709,8 @@
     });
     var rerender = $("rerenderBtn");
     if (rerender) rerender.addEventListener("click", rerenderCard);
+    var reviveBtn = $("reviveBtn");
+    if (reviveBtn) reviveBtn.addEventListener("click", reviveSelected);
     $("saveBtn").addEventListener("click", saveEdit);
     $("copiedBtn").addEventListener("click", function () { setStatus("copied"); });
     $("publishedBtn").addEventListener("click", publish);
@@ -774,6 +807,20 @@
     if (!S.selected) return;
     if (!confirm(T("wb.confirm.discard"))) return;
     await setStatus("discarded");
+  }
+
+  // 旧文新发：复制一份回待发区；原条目状态与台账都不动
+  async function reviveSelected() {
+    if (!S.selected) return;
+    var id = S.selected.id;
+    try {
+      var r = await api(API + "/drafts/" + encodeURIComponent(id) + "/revive", { method: "POST" });
+      await refreshAll();
+      if (r && r.draft && r.draft.id) await openDraft(r.draft.id);
+      toast(T("toast.revived"));
+    } catch (e) {
+      toast(T("toast.reviveFailed") + e.message, true);
+    }
   }
 
   async function rerenderCard() {

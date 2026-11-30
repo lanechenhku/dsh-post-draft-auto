@@ -215,3 +215,47 @@ test("GET /api/drafts 保留 generatedBy（model 不被降级成 template）", a
     .find(function (d) { return d.id === legacy.draft.id; });
   assert.equal(legacyRow.generatedBy, "template");
 });
+
+test("工作台：POST /api/drafts/:id/revive 复制一份回待发，原条目与台账不变", async function () {
+  const fin = {
+    sourceKey: "site:test:workbench-revive",
+    source: { kind: "site", label: "Acme", url: "https://example.org/old", version: "v0.9.0" },
+    title: "Workbench revive",
+    facts: [],
+    enText: "Old text that was already posted.",
+    zhText: "一条已经发过的旧正文。",
+    enWeight: 32,
+    zhWeight: 24,
+    pending: [],
+    blockers: [],
+    warnings: [],
+    card: { title: "Acme", subtitle: "", version: "v0.9.0", bullets: [], brand: config.brand },
+    guard: null,
+    reference: null
+  };
+  const created = store.createDraft(fin, config, {});
+  const id = created.draft.id;
+  assert.equal(store.setStatus(id, "published").ok, true);
+  const publishedBefore = store.getDraft(id);
+  const postedBefore = store.readPosted().length;
+
+  const r = await post("/api/drafts/" + id + "/revive", {});
+  assert.equal(r.status, 200);
+  assert.equal(r.data.ok, true);
+  assert.equal(r.data.from, id);
+  const d = r.data.draft;
+  assert.notEqual(d.id, id);
+  assert.equal(d.status, "drafted");
+  assert.equal(d.enText, publishedBefore.enText);
+  assert.equal(d.zhText, publishedBefore.zhText);
+  assert.deepEqual(store.getDraft(id), publishedBefore, "原已发条目不能被改");
+  assert.equal(store.readPosted().length, postedBefore, "台账不能因为启用而变动");
+
+  const list = await fetch(base + "/api/drafts?status=drafted").then(function (x) { return x.json(); });
+  assert.ok(list.drafts.some(function (x) { return x.id === d.id; }), "新草稿要出现在待发筛选里");
+
+  const again = await post("/api/drafts/" + id + "/revive", {});
+  assert.equal(again.status, 200, "连续启用不能被 sourceKey 去重挡住");
+  assert.notEqual(again.data.draft.id, d.id);
+});
+

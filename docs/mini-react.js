@@ -20,7 +20,8 @@ let renderCount = 0;
 
 function useState(initial) {
   const index = hookIndex++;
-  if (!(index in hookStore)) hookStore[index] = { value: initial };
+  // 与 React 一致：useState(fn) 里的 fn 是惰性初始值，要先调用再存
+  if (!(index in hookStore)) hookStore[index] = { value: typeof initial === "function" ? initial() : initial };
   const cell = hookStore[index];
   const set = (next) => {
     const value = typeof next === "function" ? next(cell.value) : next;

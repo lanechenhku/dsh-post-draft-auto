@@ -5,7 +5,7 @@
 <title>X 出稿面板（harness）</title>
 <style>
   body { margin: 0; background: #0f172a; color: #e2e8f0; }
-  #pane { width: 420px; height: 640px; border-right: 1px solid #1e293b; display: flex; flex-direction: column; }
+  #pane { width: 420px; height: 100vh; border-right: 1px solid #1e293b; display: flex; flex-direction: column; }
   #log { position: fixed; left: 432px; top: 0; width: 520px; padding: 12px; font: 12px/1.6 ui-monospace, monospace; color: #94a3b8; }
   #log b { color: #e2e8f0; }
   pre { white-space: pre-wrap; word-break: break-word; }
@@ -15,7 +15,7 @@
 <div id="pane"></div>
 <div id="log"><b>harness</b>（真数据、桩 fetch）<div id="copied"></div></div>
 <script>
-window.__HARNESS__ = { data: {"ok":true,"total":4,"drafts":[{"id":"d-fixture-1","title":"Example preprint: a neutral demo title","status":"drafted","generatedBy":"model","sourceKey":"paper:demo:example-1","enWeight":194,"zhWeight":131,"limit":280,"pending":[],"blockers":[],"guard":null,"createdAt":"2026-11-18T00:00:00.000Z"},{"id":"d-fixture-2","title":"example-package","status":"drafted","generatedBy":"template","sourceKey":"npm:example-package@1.2.3","enWeight":84,"zhWeight":79,"limit":280,"pending":["要点：一句话说清这次最重要的变化","链接：仓库 / 发布页"],"blockers":[],"guard":null,"createdAt":"2026-11-18T00:00:00.000Z"},{"id":"d-fixture-3","title":"Example product v1.3.0","status":"drafted","generatedBy":"template","sourceKey":"site:example-product:v1.3.0","enWeight":83,"zhWeight":78,"limit":280,"pending":[],"blockers":[],"guard":"pending-rollout","createdAt":"2026-11-18T00:00:00.000Z"},{"id":"d-fixture-4","title":"Earlier demo post, already published","status":"published","generatedBy":"model","sourceKey":"site:example-earlier:v1.0.0","enWeight":120,"zhWeight":96,"limit":280,"pending":[],"blockers":[],"guard":null,"createdAt":"2026-11-10T00:00:00.000Z"}]}, copyTexts: {"d-fixture-1":{"en":"New preprint: Example preprint, a neutral demo of the draft desk.\n\n· first bullet from the abstract\n· second bullet, with its source\n\nhttps://example.org/paper","zh":"新 preprint：Example preprint —— X 出稿的中性示例稿。\n\n· 摘要里的第一条要点\n· 第二条要点，同样来自摘要\n\nhttps://example.org/paper"},"d-fixture-2":{"en":"example-package 1.2.3 is out.\n\nhttps://example.org/package","zh":"example-package 1.2.3 已发布。\n\nhttps://example.org/package"},"d-fixture-3":{"en":"Example product v1.3.0 is out.\n\nhttps://example.org/product","zh":"Example product v1.3.0 已发布。"}} };
+window.__HARNESS__ = { data: {"ok":true,"total":5,"drafts":[{"id":"d-fixture-1","title":"Example preprint: a neutral demo title","status":"drafted","generatedBy":"model","sourceKey":"paper:demo:example-1","enWeight":194,"zhWeight":131,"limit":280,"pending":[],"blockers":[],"guard":null,"createdAt":"2026-11-18T00:00:00.000Z"},{"id":"d-fixture-2","title":"example-package","status":"drafted","generatedBy":"template","sourceKey":"npm:example-package@1.2.3","enWeight":84,"zhWeight":79,"limit":280,"pending":["要点：一句话说清这次最重要的变化","链接：仓库 / 发布页"],"blockers":[],"guard":null,"createdAt":"2026-11-18T00:00:00.000Z"},{"id":"d-fixture-3","title":"Example product v1.3.0","status":"drafted","generatedBy":"template","sourceKey":"site:example-product:v1.3.0","enWeight":83,"zhWeight":78,"limit":280,"pending":[],"blockers":[],"guard":"pending-rollout","createdAt":"2026-11-18T00:00:00.000Z"},{"id":"d-fixture-4","title":"Earlier demo post, already published","status":"published","generatedBy":"model","sourceKey":"site:example-earlier:v1.0.0","source":{"kind":"site","label":"Example product","url":"https://example.org/earlier","version":"v1.0.0"},"enWeight":120,"zhWeight":96,"limit":280,"pending":[],"blockers":[],"guard":null,"createdAt":"2026-11-10T00:00:00.000Z","updatedAt":"2026-11-10T09:30:00.000Z"},{"id":"d-fixture-5","title":"Discarded demo post","status":"discarded","generatedBy":"template","sourceKey":"site:example-discarded:v0.9.0","source":{"kind":"site","label":"Example product","url":"https://example.org/discarded","version":"v0.9.0"},"enWeight":74,"zhWeight":70,"limit":280,"pending":[],"blockers":[],"guard":null,"createdAt":"2026-11-05T00:00:00.000Z","updatedAt":"2026-11-06T08:15:00.000Z"}]}, copyTexts: {"d-fixture-1":{"en":"New preprint: Example preprint, a neutral demo of the draft desk.\n\n· first bullet from the abstract\n· second bullet, with its source\n\nhttps://example.org/paper","zh":"新 preprint：Example preprint —— X 出稿的中性示例稿。\n\n· 摘要里的第一条要点\n· 第二条要点，同样来自摘要\n\nhttps://example.org/paper"},"d-fixture-2":{"en":"example-package 1.2.3 is out.\n\nhttps://example.org/package","zh":"example-package 1.2.3 已发布。\n\nhttps://example.org/package"},"d-fixture-3":{"en":"Example product v1.3.0 is out.\n\nhttps://example.org/product","zh":"Example product v1.3.0 已发布。"}}, texts: {"d-fixture-4":{"status":"published","enText":"Earlier demo post: Example product v1.0.0 is out.\n\n· first shipped feature\n· second shipped feature\n\nhttps://example.org/earlier","zhText":"早先的一条：Example product v1.0.0 已发布。\n\n· 第一个上线的功能\n· 第二个上线的功能\n\nhttps://example.org/earlier","publishedAt":"2026-11-10T09:30:00.000Z","publishedNote":"posted by hand from the panel","guardDetail":null},"d-fixture-5":{"status":"discarded","enText":"Draft that was never posted: Example product v0.9.0.\n\nhttps://example.org/discarded","zhText":"没发出去的一条：Example product v0.9.0。\n\nhttps://example.org/discarded","publishedAt":null,"publishedNote":"","guardDetail":null}} };
 </script>
 <script>
 // 极简 React 替身：只够渲染本插件的面板
@@ -40,7 +40,8 @@ let renderCount = 0;
 
 function useState(initial) {
   const index = hookIndex++;
-  if (!(index in hookStore)) hookStore[index] = { value: initial };
+  // 与 React 一致：useState(fn) 里的 fn 是惰性初始值，要先调用再存
+  if (!(index in hookStore)) hookStore[index] = { value: typeof initial === "function" ? initial() : initial };
   const cell = hookStore[index];
   const set = (next) => {
     const value = typeof next === "function" ? next(cell.value) : next;
@@ -165,6 +166,19 @@ window.fetch = function (url) {
     return textResponse('<!doctype html><meta name="post-draft-workbench" content="1">');
   }
   if (target.indexOf("/post-draft/mark-posted") === 0) return jsonResponse({ ok: true, status: "published" });
+  // 重新启用：宿主复制一份回待发区（harness 只做桩，不真的写文件）
+  if (target.indexOf("/post-draft/revive") === 0) {
+    return jsonResponse({ ok: true, from: "d-fixture-4", draft: { id: "d-revived-fixture", status: "drafted" } });
+  }
+  // 已发/丢弃条目展开时才取正文（懒加载；列表本身不带正文）
+  if (target.indexOf("/post-draft/text") === 0) {
+    const idMatch = target.match(/id=([^&]*)/);
+    const id = idMatch ? decodeURIComponent(idMatch[1]) : "";
+    const row = (window.__HARNESS__.data.drafts || []).filter(function (d) { return d.id === id; })[0];
+    const extra = (window.__HARNESS__.texts || {})[id];
+    if (!row || !extra) return jsonResponse({ ok: false, error: "draft-not-found" }, 404);
+    return jsonResponse({ ok: true, draft: Object.assign({}, row, extra) });
+  }
   if (target.indexOf("/post-draft/copy") === 0) {
     const idMatch = target.match(/id=([^&]*)/);
     const partMatch = target.match(/part=([a-z]+)/);
@@ -204,6 +218,18 @@ window.__ModuleLoader__ = {
         window.__EXPANDED__ = rows.length;
         rows.forEach(function (btn) { btn.click(); });
       }, 600);
+    }
+    // 4) 已发/丢弃展开态截图（?archived=1）：点开折叠组，再点开第一条已发条目看完整 EN/ZH
+    if (String(location.search || "").indexOf("archived=1") !== -1) {
+      setTimeout(function () {
+        var group = pane.querySelector("button[data-archived-group]");
+        if (group) group.click();
+        setTimeout(function () {
+          var row = pane.querySelector("button[data-archived]");
+          if (row) row.click();
+          window.__ARCHIVED_OPENED__ = !!row;
+        }, 400);
+      }, 300);
     }
     // 2) 复制验证：等首屏渲染完，点第一个「复制 EN」，把剪贴板/降级结果写进 #copied
     const AUTO = String(location.search || "").indexOf("copy=1") !== -1;
@@ -283,6 +309,20 @@ window.__ModuleLoader__.load({
             "arch.expand": "展开已发/丢弃",
             "arch.collapse": "收起已发/丢弃",
             "arch.emptyActive": "待发区空了 —— 展开下面的组看已发/丢弃",
+            "arch.loading": "读取正文…",
+            "arch.loadFailed": "正文读取失败：",
+            "arch.retry": "重试",
+            "arch.noRoute": "面板没接上取正文的接口（宿主版本不一致？）",
+            "arch.meta.sourceText": "来源：{value}",
+            "arch.meta.publishedText": "发布于 {value}",
+            "arch.meta.updatedText": "更新于 {value}",
+            "arch.meta.noteText": "备注：{value}",
+            "arch.guard.detail": "线上 {online} / 本地 {local}",
+            "arch.revive": "重新启用",
+            "arch.reviveTitle": "复制一份到待发区，可以改，也可以再发一次",
+            "arch.reviveBusy": "复制中…",
+            "toast.revived": "已复制到待发区",
+            "toast.reviveFailed": "重新启用失败：",
             "toast.copied": "已复制{what}（{method}）",
             "toast.copiedEn": "英文主推",
             "toast.copiedZh": "中文回复",
@@ -388,7 +428,7 @@ window.__ModuleLoader__.load({
             "wb.toast.posted": "已记录到台账（同 source_key 不会再出稿）",
             "wb.toast.pendingLeft": "还有待补内容未处理",
             "wb.toast.blockedLeft": "有未溯源的数字，先改稿",
-            "wb.confirm.discard": "丢弃后这条不会再出现在列表里（同 source_key 也不会再自动出稿）。确定？",
+            "wb.confirm.discard": "丢弃后这条不再出现在待发区（同 source_key 也不会再自动出稿）。确定？",
             "wb.toast.rendered": "卡片已重新渲染（{engine}）",
             "wb.toast.renderFailed": "渲染失败：",
             "wb.toast.collect": "扫描完成：新建 {created} · 更新 {updated} · 跳过 {dups} · 错误 {errors}",
@@ -442,6 +482,20 @@ window.__ModuleLoader__.load({
             "arch.expand": "Show posted / discarded",
             "arch.collapse": "Hide posted / discarded",
             "arch.emptyActive": "Nothing waiting — open the group below for posted / discarded",
+            "arch.loading": "Loading text…",
+            "arch.loadFailed": "Could not load the text: ",
+            "arch.retry": "Retry",
+            "arch.noRoute": "This panel has no text fetcher wired (host build mismatch?)",
+            "arch.meta.sourceText": "Source: {value}",
+            "arch.meta.publishedText": "Posted {value}",
+            "arch.meta.updatedText": "Updated {value}",
+            "arch.meta.noteText": "Note: {value}",
+            "arch.guard.detail": "online {online} / local {local}",
+            "arch.revive": "Reuse",
+            "arch.reviveTitle": "Copy this into the to-send list — edit it, or post it again",
+            "arch.reviveBusy": "Copying…",
+            "toast.revived": "Copied into the to-send list",
+            "toast.reviveFailed": "Could not reuse this draft: ",
             "toast.copied": "Copied {what} ({method})",
             "toast.copiedEn": "the English post",
             "toast.copiedZh": "the Chinese reply",
@@ -547,7 +601,7 @@ window.__ModuleLoader__.load({
             "wb.toast.posted": "Logged as posted; same source_key will not draft again",
             "wb.toast.pendingLeft": "Some placeholders are still unfilled",
             "wb.toast.blockedLeft": "Unsourced numbers found — fix the draft first",
-            "wb.confirm.discard": "Discarded drafts leave the list and will not be auto-drafted again for the same source_key. Continue?",
+            "wb.confirm.discard": "A discarded draft leaves the to-send area and will not be auto-drafted again for the same source_key. Continue?",
             "wb.toast.rendered": "Card re-rendered ({engine})",
             "wb.toast.renderFailed": "Render failed: ",
             "wb.toast.collect": "Scan done: {created} new · {updated} updated · {dups} duplicates · {errors} errors",
@@ -740,8 +794,21 @@ window.__ModuleLoader__.load({
       archivedToggle: { display: "flex", alignItems: "center", gap: 8, width: "100%", marginTop: 10, padding: "8px 2px 6px", border: "none", borderTop: "1px solid rgba(127,127,127,0.18)", background: "transparent", color: "inherit", font: "inherit", fontSize: 11.5, opacity: 0.7, cursor: "pointer", textAlign: "left" },
       archivedChevron: { fontSize: 10, width: 12, flex: "0 0 auto", opacity: 0.85 },
       archivedCount: { flex: "1 1 auto" },
-      archivedCard: { display: "flex", alignItems: "center", gap: 6, padding: "5px 2px", borderBottom: "1px dashed rgba(127,127,127,0.12)", opacity: 0.72 },
+      archivedCard: { borderBottom: "1px dashed rgba(127,127,127,0.12)" },
+      archivedHead: { display: "flex", alignItems: "center", gap: 6, width: "100%", padding: "5px 2px", border: "none", background: "transparent", color: "inherit", font: "inherit", textAlign: "left", cursor: "pointer", opacity: 0.82 },
       archivedTitle: { flex: "1 1 auto", minWidth: 0, fontSize: 11.5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
+      archivedHint: { flex: "0 0 auto", fontSize: 10.5, opacity: 0.7, whiteSpace: "nowrap" },
+      archivedDetail: { padding: "0 2px 8px 20px" },
+      archivedActions: { margin: "2px 0 6px" },
+      archivedRevive: { border: "1px solid rgba(127,127,127,0.26)", background: "transparent", color: "inherit", borderRadius: 6, padding: "2px 8px", fontSize: 11, lineHeight: 1.45, cursor: "pointer", opacity: 0.8, whiteSpace: "nowrap" },
+      archivedMeta: { display: "flex", flexDirection: "column", gap: 2, margin: "2px 0 6px", fontSize: 10.5, lineHeight: 1.5, opacity: 0.8, wordBreak: "break-word" },
+      archivedMetaItem: { wordBreak: "break-word" },
+      archivedMetaLink: { color: "inherit", textDecoration: "underline" },
+      archivedGuard: { margin: "0 0 6px", padding: "4px 8px", borderRadius: 6, background: "rgba(248,113,113,0.10)", borderLeft: "2px solid rgba(248,113,113,0.6)", fontSize: 11, lineHeight: 1.5 },
+      archivedLabel: { fontSize: 10.5, opacity: 0.65, margin: "6px 0 2px" },
+      archivedBody: { whiteSpace: "pre-wrap", wordBreak: "break-word", userSelect: "text", fontSize: 11.5, lineHeight: 1.55, background: "rgba(127,127,127,0.07)", border: "1px solid rgba(127,127,127,0.16)", borderRadius: 6, padding: "6px 8px", maxHeight: 220, overflowY: "auto" },
+      archivedLoading: { fontSize: 11, opacity: 0.6, padding: "2px 0" },
+      archivedError: { color: "#f87171", fontSize: 11, padding: "2px 0" },
       archivedEmpty: { padding: "2px 2px 6px", fontSize: 11, opacity: 0.5 },
       staleBox: { margin: "8px 12px 0", padding: "6px 9px", borderRadius: 6, fontSize: 11.5, background: "rgba(251,191,36,0.14)", border: "1px solid rgba(251,191,36,0.45)" },
       settingsBox: { margin: "0 12px 8px", padding: "8px 10px", border: "1px solid rgba(127,127,127,0.28)", borderRadius: 8, background: "rgba(127,127,127,0.06)", fontSize: 11.5, flex: "0 0 auto" },
@@ -834,6 +901,55 @@ window.__ModuleLoader__.load({
     function writeArchivedOpen(open, deps) {
       const store = deps && "storage" in deps ? deps.storage : (typeof localStorage !== "undefined" ? localStorage : undefined);
       try { if (store) store.setItem(ARCHIVED_KEY, open ? "1" : "0"); } catch (e) {}
+    }
+
+    // 时间戳沿用工作台的口径（到分钟），避免两个界面显示不一致
+    function fmtTime(iso) {
+      if (!iso) return "";
+      return String(iso).slice(0, 16).replace("T", " ");
+    }
+
+    // 已发展开详情走这个只读端点；不复用 /post-draft/copy（guard 时它回 409，语义是「不能拿去发」）
+    function draftTextPath(id) {
+      return "/post-draft/text?id=" + encodeURIComponent(String(id === undefined || id === null ? "" : id));
+    }
+
+    // 懒加载：展开某条已发/丢弃时才取正文，一次拿回 en/zh + 元信息（列表接口只给轻量字段）
+    function fetchArchivedText(id, deps) {
+      const d = deps || {};
+      const load = d.fetchJson || fetchJson;
+      // label 留空：卡片自己会加「正文读取失败：」，避免错误前缀重复两遍
+      const label = typeof d.label === "string" ? d.label : "";
+      return load(draftTextPath(id), { method: "GET" }, label).then(function (json) {
+        return (json && json.draft) || json;
+      });
+    }
+
+    // 旧文新发：让宿主复制一份回待发区（POST，只传 id；原已发条目和台账都不动）
+    function reviveArchived(id, deps) {
+      const d = deps || {};
+      const load = d.fetchJson || fetchJson;
+      // label 留空：面板 toast 自己加「重新启用失败：」，避免错误前缀重复
+      const label = typeof d.label === "string" ? d.label : "";
+      return load("/post-draft/revive", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id: id })
+      }, label).then(function (json) {
+        return (json && json.draft) || json;
+      });
+    }
+
+    // 当时为什么被拦：优先用 i18n 的已知 guard 原因，再补线上/本地版本；未知 kind 退回服务端原话
+    function guardReasonText(lang, guard) {
+      if (!guard) return "";
+      const kindKey = guard.kind === "pending-rollout" ? "guard.pendingRollout"
+        : guard.kind === "online-newer" ? "guard.onlineNewer" : "";
+      const reason = kindKey ? translate(lang, kindKey) : String(guard.message || guard.kind || "");
+      const versions = guard.online || guard.local
+        ? translate(lang, "arch.guard.detail", { online: guard.online || "-", local: guard.local || "-" })
+        : "";
+      return translate(lang, "guard.prefix") + reason + (versions ? " · " + versions : "");
     }
 
     // 一键投递：成功就不复制；任何失败（没有会话/被拒/报错）都自动退回复制指令
@@ -1085,19 +1201,131 @@ window.__ModuleLoader__.load({
       );
     }
 
+    // 已发/丢弃条目：默认仍是一行紧凑摘要（整行是 <button>，Tab 聚焦 + Enter/Space 触发），
+    // 点一下就地展开完整 EN/ZH 和关键元信息，再点收起。正文懒加载（列表接口不带正文）。
+    // 展开区对原条目只读：唯一的动作「重新启用」只是让宿主复制一份新草稿，不改原条目状态/台账；
+    // 不提供复制 / 标记已发这类会改状态的动作，正文靠选中自己复制。
+    function archivedMetaLine(lang, draft, data) {
+      const detail = data || {};
+      const source = detail.source || draft.source || null;
+      const items = [];
+      if (source && (source.label || source.version || source.url)) {
+        const value = [source.label, source.version].filter(Boolean).join(" ") || String(source.url || "");
+        items.push(h("div", { key: "source", style: S.archivedMetaItem },
+          translate(lang, "arch.meta.sourceText", { value: value }),
+          source.url ? h("a", { href: String(source.url), target: "_blank", rel: "noreferrer", style: S.archivedMetaLink }, " ↗") : null
+        ));
+      }
+      const stamp = detail.publishedAt || detail.updatedAt || null;
+      if (stamp) {
+        items.push(h("div", { key: "time", style: S.archivedMetaItem },
+          translate(lang, detail.publishedAt ? "arch.meta.publishedText" : "arch.meta.updatedText", { value: fmtTime(stamp) })
+        ));
+      }
+      if (detail.publishedNote) {
+        items.push(h("div", { key: "note", style: S.archivedMetaItem },
+          translate(lang, "arch.meta.noteText", { value: detail.publishedNote })
+        ));
+      }
+      const guard = detail.guardDetail;
+      return h("div", null,
+        guard ? h("div", { style: S.archivedGuard, "data-archived-guard": "1" }, guardReasonText(lang, guard)) : null,
+        items.length ? h("div", { style: S.archivedMeta }, items) : null
+      );
+    }
+
     function ArchivedCard(props) {
       const draft = props.draft;
       const lang = props.lang;
+      const [open, setOpen] = React.useState(false);
+      const [detail, setDetail] = React.useState({ loading: false, error: null, data: null });
+      const [reviving, setReviving] = React.useState(false);
       const over = draft.enWeight > draft.limit || draft.zhWeight > draft.limit;
-      return h("div", { style: S.archivedCard },
-        h("span", { style: S.archivedTitle }, draft.title || draft.id),
-        h(Badge, { ai: draft.generatedBy === "model" }, translate(lang, draft.generatedBy === "model" ? "card.ai" : "card.template")),
-        draft.edited ? h(Badge, { edited: true }, translate(lang, "card.edited")) : null,
-        h("span", { style: S.statusChip }, translate(lang, STATUS_KEYS[draft.status] || draft.status)),
-        h("span", { style: S.weightGroup },
-          h("span", { style: over ? S.weightOver : S.weight }, "EN " + draft.enWeight + "/" + draft.limit),
-          h("span", { style: over ? S.weightLastOver : S.weightLast }, "ZH " + draft.zhWeight + "/" + draft.limit)
-        )
+      const title = draft.title || draft.id;
+      const label = translate(lang, open ? "note.collapse" : "note.expand");
+
+      function load() {
+        if (typeof props.fetchText !== "function") {
+          setDetail({ loading: false, error: translate(lang, "arch.noRoute"), data: null });
+          return Promise.resolve(null);
+        }
+        setDetail(function (prev) { return { loading: true, error: null, data: prev ? prev.data : null }; });
+        return Promise.resolve()
+          .then(function () { return props.fetchText(draft.id); })
+          .then(function (data) {
+            setDetail({ loading: false, error: null, data: data || null });
+            return data || null;
+          })
+          .catch(function (error) {
+            setDetail({ loading: false, error: String((error && error.message) || error), data: null });
+            return null;
+          });
+      }
+
+      function toggle() {
+        const next = !open;
+        setOpen(next);
+        if (next && !detail.data && !detail.loading) load();
+      }
+
+      // 旧文新发：让宿主复制一份回待发区（原条目不动）。派生卡自带编辑/重写/复制/已发，不用另开入口。
+      function revive() {
+        if (reviving || typeof props.onRevive !== "function") return;
+        setReviving(true);
+        Promise.resolve()
+          .then(function () { return props.onRevive(draft.id); })
+          .catch(function () { /* 失败信息由面板 toast 负责 */ })
+          .then(function () { setReviving(false); });
+      }
+
+      const body = detail.data
+        ? h("div", null,
+            archivedMetaLine(lang, draft, detail.data),
+            h("div", { style: S.archivedLabel }, translate(lang, "edit.enLabel")),
+            h("div", { style: S.archivedBody, "data-archived-body": "en" }, String(detail.data.enText || "")),
+            h("div", { style: S.archivedLabel }, translate(lang, "edit.zhLabel")),
+            h("div", { style: S.archivedBody, "data-archived-body": "zh" }, String(detail.data.zhText || ""))
+          )
+        : null;
+
+      return h("div", { style: S.archivedCard, "data-archived-card": draft.id },
+        h("button", {
+          type: "button",
+          "data-archived": draft.id,
+          "aria-expanded": open ? "true" : "false",
+          title: title,
+          style: S.archivedHead,
+          onClick: toggle
+        },
+          h("span", { style: S.archivedChevron, "aria-hidden": "true" }, open ? "▾" : "▸"),
+          h("span", { style: S.archivedTitle }, title),
+          h(Badge, { ai: draft.generatedBy === "model" }, translate(lang, draft.generatedBy === "model" ? "card.ai" : "card.template")),
+          draft.edited ? h(Badge, { edited: true }, translate(lang, "card.edited")) : null,
+          h("span", { style: S.statusChip }, translate(lang, STATUS_KEYS[draft.status] || draft.status)),
+          h("span", { style: S.weightGroup },
+            h("span", { style: over ? S.weightOver : S.weight }, "EN " + draft.enWeight + "/" + draft.limit),
+            h("span", { style: over ? S.weightLastOver : S.weightLast }, "ZH " + draft.zhWeight + "/" + draft.limit)
+          ),
+          h("span", { style: S.archivedHint }, label)
+        ),
+        open
+          ? h("div", { style: S.archivedDetail, "data-archived-detail": draft.id },
+              detail.loading && !detail.data ? h("div", { style: S.archivedLoading }, translate(lang, "arch.loading")) : null,
+              detail.error ? h("div", { style: S.archivedError }, translate(lang, "arch.loadFailed") + detail.error) : null,
+              detail.error ? h("button", { type: "button", style: S.btn, "data-archived-retry": draft.id, onClick: load }, translate(lang, "arch.retry")) : null,
+              body,
+              h("div", { style: S.archivedActions },
+                h("button", {
+                  type: "button",
+                  "data-archived-revive": draft.id,
+                  title: translate(lang, "arch.reviveTitle"),
+                  style: reviving ? S.btnDisabled : S.archivedRevive,
+                  disabled: reviving,
+                  onClick: revive
+                }, translate(lang, reviving ? "arch.reviveBusy" : "arch.revive"))
+              )
+            )
+          : null
       );
     }
 
@@ -1231,6 +1459,18 @@ window.__ModuleLoader__.load({
             showToast(t("toast.postFailed") + String((error && error.message) || error), true);
           }
         );
+      }
+
+      // 旧文新发：复制一份回待发区；原已发条目和台账都不动，所以这里只 POST 一次再刷新列表
+      function onRevive(id) {
+        return reviveArchived(id).then(function (draft) {
+          showToast(t("toast.revived"));
+          load();
+          return draft;
+        }, function (error) {
+          showToast(t("toast.reviveFailed") + String((error && error.message) || error), true);
+          throw error;
+        });
       }
 
       function fetchPromptText(id, selectedTone) {
@@ -1471,6 +1711,7 @@ window.__ModuleLoader__.load({
                 h("button", {
                   type: "button",
                   style: S.archivedToggle,
+                  "data-archived-group": "1",
                   title: archivedOpen ? t("arch.collapse") : t("arch.expand"),
                   "aria-expanded": archivedOpen ? "true" : "false",
                   onClick: toggleArchived
@@ -1480,7 +1721,13 @@ window.__ModuleLoader__.load({
                 ),
                 archivedOpen
                   ? h("div", null, groups.archived.map(function (draft) {
-                      return h(ArchivedCard, { key: draft.id, draft: draft, lang: lang });
+                      return h(ArchivedCard, {
+                        key: draft.id,
+                        draft: draft,
+                        lang: lang,
+                        fetchText: function (id) { return fetchArchivedText(id); },
+                        onRevive: onRevive
+                      });
                     }))
                   : null
               )
@@ -1546,6 +1793,11 @@ window.__ModuleLoader__.load({
         NoteRow: NoteRow,
         ArchivedCard: ArchivedCard,
         EditBox: EditBox,
+        fmtTime: fmtTime,
+        guardReasonText: guardReasonText,
+        draftTextPath: draftTextPath,
+        fetchArchivedText: fetchArchivedText,
+        reviveArchived: reviveArchived,
         splitDrafts: splitDrafts,
         archivedLabel: archivedLabel,
         markPublished: markPublished,

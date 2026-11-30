@@ -581,3 +581,324 @@ test("guard：与待补同一套可展开告警行，不是一个只读 div", fu
   assert.ok(textOf(btn).indexOf("先别发") !== -1);
   assert.ok(textOf(btn).indexOf("展开") !== -1);
 });
+
+// ---------- 已发/丢弃条目：点开就能读到当时发出去的正文 ----------
+
+function archivedDraft(patch) {
+  return Object.assign({
+    id: "d-pub",
+    title: "Earlier demo post, already published",
+    status: "published",
+    generatedBy: "model",
+    edited: false,
+    source: { kind: "site", label: "Example product", url: "https://example.org/product", version: "v1.0.0" },
+    enWeight: 120,
+    zhWeight: 96,
+    limit: 280,
+    pending: [],
+    guard: null,
+    createdAt: "2026-11-10T00:00:00.000Z",
+    updatedAt: "2026-11-10T09:30:00.000Z"
+  }, patch || {});
+}
+
+function archivedDetail(patch) {
+  return Object.assign({
+    id: "d-pub",
+    title: "Earlier demo post, already published",
+    status: "published",
+    source: { kind: "site", label: "Example product", url: "https://example.org/product", version: "v1.0.0" },
+    generatedBy: "model",
+    enWeight: 120,
+    zhWeight: 96,
+    limit: 280,
+    enText: "First line of the post.\n\nSecond paragraph with https://example.org/product",
+    zhText: "第一条正文。\n\n第二段，带换行。",
+    updatedAt: "2026-11-10T09:30:00.000Z",
+    publishedAt: "2026-11-10T09:30:00.000Z",
+    publishedNote: "posted by hand",
+    guardDetail: null
+  }, patch || {});
+}
+
+function tick() { return new Promise(function (resolve) { setTimeout(resolve, 0); }); }
+
+function archivedCardTree(r, props) {
+  return flattenTree(r.draw(function () { return r.internals.ArchivedCard(props); }));
+}
+
+function archivedButton(leaves, id) {
+  return leaves.filter(function (n) {
+    return n.type === "button" && n.props && n.props["data-archived"] === (id || "d-pub");
+  })[0];
+}
+
+function detailNode(leaves, id) {
+  return leaves.filter(function (n) { return n.props && n.props["data-archived-detail"] === (id || "d-pub"); })[0];
+}
+
+test("已发条目：整行是可聚焦 button，默认一行摘要；点一下就地展开完整 EN/ZH，再点收起", async function () {
+  const r = makeRenderer();
+  const fetched = [];
+  const props = {
+    draft: archivedDraft(),
+    lang: "zh",
+    fetchText: function (id) { fetched.push(id); return Promise.resolve(archivedDetail()); }
+  };
+
+  const closed = archivedCardTree(r, props);
+  const btn = archivedButton(closed);
+  assert.ok(btn, "整行必须是 <button>（Tab 可达，Enter/Space 原生触发）");
+  assert.equal(btn.props.type, "button");
+  assert.equal(btn.props.disabled, undefined, "不能是 disabled，否则键盘也点不动");
+  assert.equal(btn.props["aria-expanded"], "false");
+  assert.ok(textOf(btn).indexOf("Earlier demo post") !== -1, "摘要行要有标题");
+  assert.ok(textOf(btn).indexOf("展开") !== -1, "折叠时要有可见的「展开」提示，不能只靠悬停");
+  assert.equal(detailNode(closed), undefined, "折叠时不渲染详情");
+  assert.equal(fetched.length, 0, "没展开就不该请求正文（列表可能有几十条已发）");
+
+  btn.props.onClick();
+  await tick();
+  const open = archivedCardTree(r, props);
+  const openBtn = archivedButton(open);
+  assert.equal(openBtn.props["aria-expanded"], "true");
+  assert.ok(textOf(openBtn).indexOf("收起") !== -1);
+  assert.deepEqual(fetched, ["d-pub"], "展开时按 id 懒加载一次正文");
+
+  const en = open.filter(function (n) { return n.props && n.props["data-archived-body"] === "en"; })[0];
+  const zh = open.filter(function (n) { return n.props && n.props["data-archived-body"] === "zh"; })[0];
+  assert.ok(en && zh, "展开区要同时给 EN 和 ZH");
+  assert.equal(textOf(en), archivedDetail().enText, "EN 完整正文（换行不能被吃掉）");
+  assert.equal(textOf(zh), archivedDetail().zhText);
+  assert.equal(en.props.style.whiteSpace, "pre-wrap");
+  assert.equal(zh.props.style.userSelect, "text", "正文要能选中复制；复制不经过状态接口");
+
+  const bodyText = leafText(open);
+  ["已发", "发布于 2026-11-10 09:30", "备注：posted by hand", "Example product v1.0.0"].forEach(function (needle) {
+    assert.ok(bodyText.indexOf(needle) !== -1, "展开区要有关键元信息: " + needle);
+  });
+
+  openBtn.props.onClick();
+  const again = archivedCardTree(r, props);
+  assert.equal(archivedButton(again).props["aria-expanded"], "false", "再点一次要收起");
+  assert.equal(leafText(again).indexOf("Second paragraph"), -1);
+});
+
+test("已发条目：展开区唯一的动作是「重新启用」，没有复制/标记已发这类会改原条目状态的按钮", async function () {
+  const r = makeRenderer();
+  const props = { draft: archivedDraft(), lang: "zh", fetchText: function () { return Promise.resolve(archivedDetail()); } };
+  archivedButton(archivedCardTree(r, props)).props.onClick();
+  await tick();
+  const open = archivedCardTree(r, props);
+  const detail = detailNode(open);
+  assert.ok(detail, "详情区要挂在卡片里");
+  const inner = flattenRaw(detail).filter(function (n) { return n.type === "button"; });
+  assert.equal(inner.length, 1, "展开区只该有一个动作按钮（重新启用）");
+  assert.equal(inner[0].props["data-archived-revive"], "d-pub");
+  assert.equal(inner[0].props.type, "button", "原生 button，Tab + Enter/Space 可达");
+  assert.equal(inner[0].props.title, "复制一份到待发区，可以改，也可以再发一次", "title 要写清后果");
+});
+
+test("已发条目：点「重新启用」只调一次宿主动作，进行中禁用（防连点复制出两份）", async function () {
+  const r = makeRenderer();
+  const calls = [];
+  let release = null;
+  const props = {
+    draft: archivedDraft(),
+    lang: "zh",
+    fetchText: function () { return Promise.resolve(archivedDetail()); },
+    onRevive: function (id) {
+      calls.push(id);
+      return new Promise(function (resolve) { release = resolve; });
+    }
+  };
+  archivedButton(archivedCardTree(r, props)).props.onClick();
+  await tick();
+
+  const findRevive = function () {
+    return archivedCardTree(r, props).filter(function (n) {
+      return n.type === "button" && n.props && n.props["data-archived-revive"] === "d-pub";
+    })[0];
+  };
+  const idle = findRevive();
+  assert.ok(idle, "展开区要有「重新启用」按钮");
+  assert.ok(textOf(idle).indexOf("重新启用") !== -1);
+
+  idle.props.onClick();
+  await tick();
+  assert.deepEqual(calls, ["d-pub"], "只调一次，不自己复制正文");
+  const busy = findRevive();
+  assert.equal(busy.props.disabled, true, "请求没回来之前要禁用，避免连点出两份");
+  assert.ok(textOf(busy).indexOf("复制中") !== -1);
+  busy.props.onClick();
+  await tick();
+  assert.deepEqual(calls, ["d-pub"], "禁用期间再点不能再发请求");
+
+  release({ ok: true, draft: { id: "d-new" } });
+  await tick();
+  await tick();
+  const back = findRevive();
+  assert.equal(back.props.disabled, false, "成功后按钮恢复可用");
+  assert.ok(textOf(back).indexOf("重新启用") !== -1);
+});
+
+test("已发条目：重新启用失败时按钮恢复可用，不把展开区卡死", async function () {
+  const r = makeRenderer();
+  let attempts = 0;
+  const props = {
+    draft: archivedDraft(),
+    lang: "zh",
+    fetchText: function () { return Promise.resolve(archivedDetail()); },
+    onRevive: function () {
+      attempts += 1;
+      return Promise.reject(new Error("HTTP 500"));
+    }
+  };
+  archivedButton(archivedCardTree(r, props)).props.onClick();
+  await tick();
+  const findRevive = function () {
+    return archivedCardTree(r, props).filter(function (n) {
+      return n.type === "button" && n.props && n.props["data-archived-revive"] === "d-pub";
+    })[0];
+  };
+  findRevive().props.onClick();
+  await tick();
+  await tick();
+  const back = findRevive();
+  assert.equal(attempts, 1);
+  assert.equal(back.props.disabled, false, "失败也要恢复，不能永远禁用");
+  assert.ok(textOf(back).indexOf("重新启用") !== -1);
+});
+
+test("已发条目：取正文失败要看得见，并能重试", async function () {
+  const r = makeRenderer();
+  let attempts = 0;
+  const props = {
+    draft: archivedDraft(),
+    lang: "zh",
+    fetchText: function () {
+      attempts += 1;
+      if (attempts === 1) return Promise.reject(new Error("HTTP 500：boom"));
+      return Promise.resolve(archivedDetail());
+    }
+  };
+  archivedButton(archivedCardTree(r, props)).props.onClick();
+  await tick();
+  const failed = archivedCardTree(r, props);
+  const failedText = leafText(failed);
+  assert.ok(failedText.indexOf("正文读取失败") !== -1, "失败必须写在面板里，不能只在 console");
+  assert.ok(failedText.indexOf("HTTP 500") !== -1);
+  const retry = failed.filter(function (n) {
+    return n.type === "button" && n.props && n.props["data-archived-retry"] === "d-pub";
+  })[0];
+  assert.ok(retry, "失败要能给重试按钮");
+  retry.props.onClick();
+  await tick();
+  const ok = archivedCardTree(r, props);
+  assert.equal(archivedButton(ok).props["aria-expanded"], "true");
+  assert.ok(leafText(ok).indexOf("First line of the post.") !== -1, "重试成功后正文要出现");
+});
+
+test("已发条目：guard 条目展开后能看懂当时为什么被拦", async function () {
+  const r = makeRenderer();
+  const guard = { kind: "pending-rollout", online: "v1.2.3", local: "v1.2.4", message: "部署还没到线上" };
+  const props = {
+    draft: archivedDraft({ guard: "pending-rollout" }),
+    lang: "zh",
+    fetchText: function () { return Promise.resolve(archivedDetail({ guardDetail: guard })); }
+  };
+  archivedButton(archivedCardTree(r, props)).props.onClick();
+  await tick();
+  const open = archivedCardTree(r, props);
+  const line = open.filter(function (n) { return n.props && n.props["data-archived-guard"] === "1"; })[0];
+  assert.ok(line, "guard 原因要单独一行显示在展开区");
+  const text = textOf(line);
+  assert.ok(text.indexOf("先别发") !== -1);
+  assert.ok(text.indexOf("本地已 bump") !== -1);
+  assert.ok(text.indexOf("线上 v1.2.3") !== -1 && text.indexOf("本地 v1.2.4") !== -1, "要给出线上/本地版本，才能判断是不是部署没到");
+
+  const en = r.internals.guardReasonText("en", guard);
+  assert.ok(en.indexOf("Hold on") !== -1, en);
+  assert.ok(en.indexOf("online v1.2.3 / local v1.2.4") !== -1, en);
+  assert.equal(r.internals.guardReasonText("zh", null), "");
+});
+
+test("已发条目：刷新数据（换一份新的列表行）后展开状态与正文都不弹回", async function () {
+  const r = makeRenderer();
+  const props = { draft: archivedDraft(), lang: "zh", fetchText: function () { return Promise.resolve(archivedDetail()); } };
+  archivedButton(archivedCardTree(r, props)).props.onClick();
+  await tick();
+  assert.equal(archivedButton(archivedCardTree(r, props)).props["aria-expanded"], "true");
+
+  // 模拟 /post-draft/list 刷新：同一 id 的新对象（updatedAt 变了），React 按 key 复用组件
+  const refreshed = { draft: archivedDraft({ updatedAt: "2026-11-11T08:00:00.000Z" }), lang: "zh", fetchText: props.fetchText };
+  const after = archivedCardTree(r, refreshed);
+  assert.equal(archivedButton(after).props["aria-expanded"], "true", "刷新后不能弹回折叠");
+  assert.ok(leafText(after).indexOf("First line of the post.") !== -1, "刷新后正文还在，不用重新点");
+});
+
+test("已发条目：两条可以同时展开，互不影响", async function () {
+  const r = makeRenderer();
+  const makeProps = function (id, en) {
+    return {
+      draft: archivedDraft({ id: id, title: "Post " + id }),
+      lang: "zh",
+      fetchText: function () { return Promise.resolve(archivedDetail({ id: id, enText: en })); }
+    };
+  };
+  const p1 = makeProps("d-one", "ONE body");
+  const p2 = makeProps("d-two", "TWO body");
+  const draw = function () {
+    return flattenTree(r.draw(function () {
+      return [r.internals.ArchivedCard(p1), r.internals.ArchivedCard(p2)];
+    }));
+  };
+  archivedButton(draw(), "d-one").props.onClick();
+  await tick();
+  archivedButton(draw(), "d-two").props.onClick();
+  await tick();
+  const both = draw();
+  assert.equal(archivedButton(both, "d-one").props["aria-expanded"], "true");
+  assert.equal(archivedButton(both, "d-two").props["aria-expanded"], "true");
+  const text = leafText(both);
+  assert.ok(text.indexOf("ONE body") !== -1 && text.indexOf("TWO body") !== -1);
+  archivedButton(both, "d-one").props.onClick();
+  const onlySecond = draw();
+  assert.equal(archivedButton(onlySecond, "d-one").props["aria-expanded"], "false");
+  assert.equal(archivedButton(onlySecond, "d-two").props["aria-expanded"], "true", "收起一条不能连带收起另一条");
+});
+
+test("取正文：只读 GET /post-draft/text，id 正确编码，结果解包 draft", async function () {
+  const mod = loadClient();
+  assert.equal(mod.__internals.draftTextPath("d-abc"), "/post-draft/text?id=d-abc");
+  assert.equal(mod.__internals.draftTextPath("a b&c"), "/post-draft/text?id=a%20b%26c");
+  const calls = [];
+  const draft = await mod.__internals.fetchArchivedText("d-abc", {
+    fetchJson: function (path, init, label) {
+      calls.push({ path: path, init: init, label: label });
+      return Promise.resolve({ ok: true, draft: { id: "d-abc", enText: "EN", zhText: "ZH" } });
+    }
+  });
+  assert.deepEqual(calls, [{ path: "/post-draft/text?id=d-abc", init: { method: "GET" }, label: "" }]);
+  assert.equal(draft.enText, "EN");
+});
+
+
+test("重新启用：POST /post-draft/revive 只传 id，并解包新草稿", async function () {
+  const mod = loadClient();
+  const calls = [];
+  const draft = await mod.__internals.reviveArchived("d-pub", {
+    fetchJson: function (path, init, label) {
+      calls.push({ path: path, init: init, label: label });
+      return Promise.resolve({ ok: true, from: "d-pub", draft: { id: "d-new", status: "drafted" } });
+    }
+  });
+  assert.deepEqual(calls, [{
+    path: "/post-draft/revive",
+    init: { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: "d-pub" }) },
+    label: ""
+  }]);
+  assert.equal(draft.id, "d-new");
+  assert.equal(draft.status, "drafted");
+});
+
