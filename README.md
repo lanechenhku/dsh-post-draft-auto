@@ -39,9 +39,18 @@
 **面板和网页工作台是同一个仓库的两个视图，不是必须的**：只对话也能完整走完（出稿 → 复制 → 发 → 记台账）。
 
 **② 侧栏「✍ 出稿」面板**（装插件 + 重启 DSH 后出现）：右侧栏页签，列草稿、每行复制 EN/ZH、标已发；
-细节见下文「工作台与侧栏面板」。
+顶部还有一个**「工作台」按钮**，一键打开完整工作台（同源，见 ③）。细节见下文「工作台与侧栏面板」。
 
-**③ 网页工作台 / CLI**（不装插件也能用）—— 同一套实现：
+**③ 网页工作台**（同一套实现、同一份数据，两条入口）：
+
+| 入口 | 怎么开 | 适用 |
+|---|---|---|
+| **面板按钮**（推荐） | 侧栏「✍ 出稿」面板顶部的「工作台」 | 装了插件并重启过 DSH：点一下就在新标签页打开，宿主同源 `/post-draft/workbench/`，不占端口 |
+| **独立进程** | `npm start` → `http://127.0.0.1:4789` | 没装插件、只用 CLI，或者想把工作台单独开一个窗口 |
+
+工作台的三组同源路由：页面 `/post-draft/workbench/`、卡片图 `/post-draft/media/*`、它用的接口 `/post-draft/api/*`。
+
+CLI 同样不装插件也能用：
 
 ```sh
 npm start        # = node bin/serve.mjs → http://127.0.0.1:4789
@@ -171,7 +180,7 @@ discovered → drafted → copied → published
 - **不存凭据**：没有 token、没有 cookie、没有 `.env` 读取逻辑——「自动发布」这件事在代码层面不成立
 - **网络只有只读公开接口**：你显式调用的 `post_facts` 才会去 npm registry、`api.biorxiv.org`、`example.com/version.json` 或你给的 `url` 取一次；GitHub Releases 源默认关闭（私有仓库未认证会 404，要开得加 token，本工具不当凭据容器）
 - **只绑 `127.0.0.1`，但没有鉴权**：网页工作台有两条入口——独立进程 `npm start` 起在 4789；或由插件挂在 DSH 宿主自己的
-  webServer 上（页面 `/post-draft/workbench/`，它用的接口 `/post-draft/api/*`，**和 GUI 同源、不新开端口**）。
+  webServer 上（页面 `/post-draft/workbench/`、卡片图 `/post-draft/media/*`、它用的接口 `/post-draft/api/*`，**和 GUI 同源、不新开端口**）。
   两处都没有登录校验——能碰到 DSH GUI 或 4789 的人都能读草稿、点「已发」、打开工作台，别把它们暴露到公网
 - **草稿不会误提交**：`drafts/`、`media/`、`state/` 都在 `.gitignore` 里（里面有未发布内容）
 
@@ -328,9 +337,20 @@ A typical input and output looks like this (DOI / link are placeholders):
 alone covers the whole loop (draft → copy → publish → ledger).
 
 **② Sidebar "✍ 出稿" panel** (appears after installing the plugin and restarting DSH): a right-sidebar tab
-that lists drafts with per-row copy EN / copy ZH and a posted button — see "Workbench and sidebar panel" below.
+that lists drafts with per-row copy EN / copy ZH and a posted button, plus a **"Workbench"** button that opens
+the full workbench in one click (same origin, see ③) — see "Workbench and sidebar panel" below.
 
-**③ Web workbench and CLI** (both work without the plugin):
+**③ Web workbench** (same implementation, same data, two entry points):
+
+| Entry | How to open it | When |
+|---|---|---|
+| **Panel button** (recommended) | the **"Workbench"** button at the top of the "✍ 出稿" sidebar panel | plugin installed and DSH restarted: one click opens it in a new tab, same origin as the host (`/post-draft/workbench/`), no extra port |
+| **Standalone process** | `npm start` → `http://127.0.0.1:4789` | no plugin, CLI-only, or you want the workbench in its own window |
+
+The workbench uses three same-origin routes: the page `/post-draft/workbench/`, card images `/post-draft/media/*`,
+and its API `/post-draft/api/*`.
+
+The CLI also works without the plugin:
 
 ```sh
 npm start        # = node bin/serve.mjs → http://127.0.0.1:4789
@@ -488,8 +508,9 @@ discovered → drafted → copied → published
   `api.biorxiv.org`, `example.com/version.json` or the `url` you supplied. The GitHub Releases source is off by
   default (a private repo 404s without a token, and this tool is not a credential store)
 - **Binds `127.0.0.1` only, and has no auth**: the web workbench has two entry points — the standalone process
-  on 4789, or the copy the plugin mounts on the DSH host's own server (page `/post-draft/workbench/`, its routes
-  `/post-draft/api/*` — **same origin as the GUI, no extra port**). Neither has a login: anyone who can reach the
+  on 4789, or the copy the plugin mounts on the DSH host's own server (page `/post-draft/workbench/`, card
+  images `/post-draft/media/*`, its API `/post-draft/api/*` — **same origin as the GUI, no extra port**).
+  Neither has a login: anyone who can reach the
   GUI or 4789 can read drafts, mark them posted and open the workbench — keep both off the internet
 - **Drafts cannot be committed by accident**: `drafts/`, `media/` and `state/` are in `.gitignore` (they hold
   unpublished content)
