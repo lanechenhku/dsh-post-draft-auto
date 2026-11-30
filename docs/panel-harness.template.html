@@ -82,6 +82,14 @@ window.__ModuleLoader__ = {
     // 1) 用宿主接口形状的数据挂上 panel
     const Panel = mod.__internals.Panel;
     mount(pane, React.createElement(Panel, {}));
+    // 3) 展开态截图：等首屏数据渲染完，再点开所有折叠的「待补 / guard」告警行（?expand=1）
+    if (String(location.search || "").indexOf("expand=1") !== -1) {
+      setTimeout(function () {
+        var rows = Array.prototype.slice.call(pane.querySelectorAll("button[data-note]"));
+        window.__EXPANDED__ = rows.length;
+        rows.forEach(function (btn) { btn.click(); });
+      }, 600);
+    }
     // 2) 复制验证：等首屏渲染完，点第一个「复制 EN」，把剪贴板/降级结果写进 #copied
     const AUTO = String(location.search || "").indexOf("copy=1") !== -1;
     setTimeout(function () {

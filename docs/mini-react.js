@@ -81,6 +81,10 @@ function renderNode(node) {
   const el = document.createElement(node.type);
   applyStyle(el, node.props.style);
   if (node.props.title) el.title = node.props.title;
+  // aria-* / data-* 透传（真实 React 也透传；harness 靠它选中展开按钮）
+  for (const key in node.props) {
+    if (key.indexOf("aria-") === 0 || key.indexOf("data-") === 0) el.setAttribute(key, String(node.props[key]));
+  }
   if (node.props.type === "button") el.type = "button";
   if (node.props.disabled) el.disabled = true;
   if (typeof node.props.onClick === "function") el.addEventListener("click", node.props.onClick);

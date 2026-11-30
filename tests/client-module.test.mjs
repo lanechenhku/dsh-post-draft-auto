@@ -426,3 +426,158 @@ test("工作台入口：旧宿主 404 / 回落成 GUI 首页 / 网络错误 → 
   const boom = await mod.__internals.probeWorkbench(async function () { throw new Error("network"); });
   assert.equal(boom, false);
 });
+
+// ---------- 待补 / guard 告警行：默认折叠、点一下就地展开 ----------
+
+/** 带真实 state 的 React 替身：可以「点一下 → 重新渲染」，用来验证展开/收起。 */
+function makeRenderer() {
+  const hooks = [];
+  let cursor = 0;
+  const react = {
+    createElement(type, props) {
+      return { type, props: props || {}, children: Array.prototype.slice.call(arguments, 2) };
+    },
+    useState(initial) {
+      const at = cursor++;
+      if (!(at in hooks)) hooks[at] = initial;
+      return [hooks[at], function (next) { hooks[at] = typeof next === "function" ? next(hooks[at]) : next; }];
+    },
+    useEffect() {},
+    useCallback(fn) { return fn; }
+  };
+  const source = fs.readFileSync(CLIENT, "utf8");
+  let definition = null;
+  globalThis.window = { __ModuleLoader__: { load(def) { definition = def; } } };
+  try {
+    // eslint-disable-next-line no-eval
+    (0, eval)(source);
+  } finally {
+    delete globalThis.window;
+  }
+  const mod = definition.factory(function (name) {
+    if (name === "react") return react;
+    throw new Error("unexpected require: " + name);
+  });
+  return { internals: mod.__internals, draw(fn) { cursor = 0; return fn(); } };
+}
+
+// 把函数组件就地展开成宿主节点（与 mini-react 的 renderNode 一致），只走一遍，
+// 这样 hooks 的调用顺序和真实渲染一致，不会因为多次遍历把 state 弄乱。
+function flattenTree(node, out) {
+  const acc = out || [];
+  if (!node) return acc;
+  if (Array.isArray(node)) { node.forEach(function (n) { flattenTree(n, acc); }); return acc; }
+  if (typeof node !== "object") return acc;
+  if (typeof node.type === "function") {
+    const rendered = node.type(Object.assign({}, node.props, { children: node.children }));
+    flattenTree(rendered, acc);
+    return acc;
+  }
+  acc.push(node);
+  (node.children || []).forEach(function (c) { flattenTree(c, acc); });
+  return acc;
+}
+
+function leafText(leaves) { return leaves.map(textOf).join(""); }
+
+// 只展开数组、不展开函数组件：确认 DraftCard 里挂的确实是 NoteRow
+function flattenRaw(node, out) {
+  const acc = out || [];
+  if (!node) return acc;
+  if (Array.isArray(node)) { node.forEach(function (n) { flattenRaw(n, acc); }); return acc; }
+  if (typeof node !== "object") return acc;
+  acc.push(node);
+  (node.children || []).forEach(function (c) { flattenRaw(c, acc); });
+  return acc;
+}
+
+function textOf(node) {
+  if (node === null || node === undefined) return "";
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(textOf).join("");
+  return (node.children || []).map(textOf).join("");
+}
+
+function draftProps(draft) {
+  return {
+    draft: draft, lang: "zh", tones: [], tone: "", editing: false,
+    onCopy() {}, onEdit() {}, onRegenerate() {}, onPosted() {}, onToneChange() {},
+    onEditChange() {}, onSaveEdit() {}, onCancelEdit() {}
+  };
+}
+
+function baseDraft(patch) {
+  return Object.assign({
+    id: "d-test", title: "Demo", status: "drafted", generatedBy: "template",
+    enWeight: 10, zhWeight: 10, limit: 280, pending: [], guard: null
+  }, patch || {});
+}
+
+function noteButton(tree, kind) {
+  return flattenTree(tree).filter(function (n) {
+    return n.type === "button" && n.props && n.props["data-note"] === kind;
+  })[0];
+}
+
+test("待补：一行折叠、是能点开的按钮，展开列出全部条目、再点收起", function () {
+  const r = makeRenderer();
+  const draft = baseDraft({ pending: ["要点：一句话", "链接：仓库", "作者：示例"] });
+
+  const noteProps = {
+    lang: "zh", variant: "pending", icon: "⚠",
+    title: "待补 3 处",
+    collapsed: "待补 3 处 · 要点：一句话 · 链接：仓库 · +1",
+    items: draft.pending
+  };
+  const closedLeaves = flattenTree(r.draw(function () { return r.internals.NoteRow(noteProps); }));
+  const closedBtn = noteButton(closedLeaves, "pending");
+  assert.ok(closedBtn, "待补行必须是 <button>（Tab + Enter/Space 可达）");
+  assert.equal(closedBtn.props["aria-expanded"], "false");
+  assert.equal(typeof closedBtn.props.onClick, "function");
+  assert.ok(textOf(closedBtn).indexOf("待补 3 处") !== -1);
+  assert.ok(textOf(closedBtn).indexOf("展开") !== -1, "折叠时要给出「展开」提示，不能只靠悬停");
+  const titles = closedLeaves.filter(function (n) {
+    return n.props && typeof n.props.title === "string" && n.props.title.indexOf("作者：示例") !== -1;
+  });
+  assert.equal(titles.length, 1, "完整条目仍保留在 title 里（悬停可看，但不是唯一途径）");
+  assert.ok(leafText(closedLeaves).indexOf("作者：示例") === -1, "折叠时正文里不展开条目");
+
+  closedBtn.props.onClick();
+  const openLeaves = flattenTree(r.draw(function () { return r.internals.NoteRow(noteProps); }));
+  const openBtn = noteButton(openLeaves, "pending");
+  assert.equal(openBtn.props["aria-expanded"], "true");
+  assert.ok(textOf(openBtn).indexOf("收起") !== -1);
+  const openText = leafText(openLeaves);
+  ["要点：一句话", "链接：仓库", "作者：示例"].forEach(function (item) {
+    assert.ok(openText.indexOf(item) !== -1, "展开后要逐条显示: " + item);
+  });
+
+  openBtn.props.onClick();
+  const againLeaves = flattenTree(r.draw(function () { return r.internals.NoteRow(noteProps); }));
+  assert.equal(noteButton(againLeaves, "pending").props["aria-expanded"], "false", "再点一次要收起");
+});
+
+test("guard：与待补同一套可展开告警行，不是一个只读 div", function () {
+  const r = makeRenderer();
+  const draft = baseDraft({ guard: { code: "pending-rollout", message: "本地已 bump、线上还没上线" } });
+  const cardTree = r.draw(function () { return r.internals.DraftCard(draftProps(draft)); });
+  const wired = flattenRaw(cardTree).filter(function (n) { return n.type === r.internals.NoteRow; });
+  assert.deepEqual(wired.map(function (n) { return n.props.variant; }), ["guard"], "guard 也要走 NoteRow，不能自己写个 div");
+
+  const pendingCard = r.draw(function () { return r.internals.DraftCard(draftProps(baseDraft({ pending: ["要点：一句话"] }))); });
+  const pendingWired = flattenRaw(pendingCard).filter(function (n) { return n.type === r.internals.NoteRow; });
+  assert.deepEqual(pendingWired.map(function (n) { return n.props.variant; }), ["pending"]);
+
+  const guardProps = {
+    lang: "zh", variant: "guard", icon: "!",
+    title: "先别发：本地已 bump、线上还没上线",
+    collapsed: "先别发：本地已 bump、线上还没上线",
+    items: []
+  };
+  const leaves = flattenTree(r.draw(function () { return r.internals.NoteRow(guardProps); }));
+  const btn = noteButton(leaves, "guard");
+  assert.ok(btn, "guard 行必须同样是 <button>");
+  assert.equal(btn.props["aria-expanded"], "false");
+  assert.ok(textOf(btn).indexOf("先别发") !== -1);
+  assert.ok(textOf(btn).indexOf("展开") !== -1);
+});

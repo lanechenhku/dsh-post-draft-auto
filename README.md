@@ -119,7 +119,7 @@ node bin/post-tool.mjs post_mark_posted --json '{"id":"<draft-id>"}'
 （面板要重启 DSH 才出现在侧栏里；上面这张是用同一份 `lib/client.js` 在 harness 页里渲染的，见 [docs/侧栏面板.md](https://github.com/lanechenhku/dsh-post-draft-auto/blob/main/docs/%E4%BE%A7%E6%A0%8F%E9%9D%A2%E6%9D%BF.md)。）
 
 - 位置：**右侧栏的页签选择器**里，名字「✍ X 出稿」（英文界面 **Outbox for X**）；装好（或更新）插件后要**完全退出 DSH（⌘Q）再启动**才会出现，客户端半部分在启动时加载
-- 每张草稿卡片：标题 + 右上角状态胶囊、第二行 `AI 生成 / 模板生成` 与 `EN n/280 ZH n/280`（超了变红）、guard 红条；待补压成一行告警（悬停看全部条目）
+- 每张草稿卡片：标题 + 右上角状态胶囊、第二行 `AI 生成 / 模板生成` 与 `EN n/280 ZH n/280`（超了变红）、guard 红条；**待补/guard 默认压成一行告警，点整行就地展开全部条目**（是一个 `<button>`，Tab 到它、Enter/Space 展开，再点收起；`title` 悬停只是附加，不是唯一入口）
 - 按钮分两组：主按钮**复制 EN**（更醒目）、次级**复制 ZH**（都是服务端去过 markdown 的纯文本；剪贴板被拒时退化成选中文本，按 ⌘C），分隔线后是弱化的**编辑 / 重新生成 / 语气**，最右是**已发**（写台账；已发或被 guard 挡住时禁用）
 - 顶部**「工作台」按钮**：在新标签页打开同源的完整工作台（编辑正文、重新渲染卡片、看事实表都在那边），端口和路径都不用记
 - **面板是只读视图**：卡片上的「编辑」只改正文，改完仍回列表；重新渲染卡片、看事实表、扫描源都在网页工作台（点上面的「工作台」按钮直接打开），面板不提供删除
@@ -433,7 +433,8 @@ workbench:
   **quit DSH completely (⌘Q) and start it again** — the client half loads at startup
 - Each draft card shows: the title with a status chip on the right, then `AI generated / template` and
   `EN n/280 ZH n/280` on one line (red over the limit), a red guard banner, and the to-fill items folded into
-  one warning line (hover for all of them)
+  one warning line that **expands in place when you click the row** (it is a `<button>`: Tab to it, Enter/Space;
+  the `title` tooltip is extra, never the only way in)
 - Two groups of buttons: **copy EN** as the primary action, then **copy ZH** (plain text, markdown already
   stripped server-side; if the clipboard is refused it selects the text and asks you to press ⌘C); after a
   divider the quieter **edit / rewrite / tone**, and on the far right **posted** (writes the ledger; disabled
