@@ -50,6 +50,10 @@ window.fetch = function (url) {
     return textResponse('<!doctype html><meta name="post-draft-workbench" content="1">');
   }
   if (target.indexOf("/post-draft/mark-posted") === 0) return jsonResponse({ ok: true, status: "published" });
+  // 重新启用：宿主复制一份回待发区（harness 只做桩，不真的写文件）
+  if (target.indexOf("/post-draft/revive") === 0) {
+    return jsonResponse({ ok: true, from: "d-fixture-4", draft: { id: "d-revived-fixture", status: "drafted" } });
+  }
   // 已发/丢弃条目展开时才取正文（懒加载；列表本身不带正文）
   if (target.indexOf("/post-draft/text") === 0) {
     const idMatch = target.match(/id=([^&]*)/);

@@ -55,6 +55,11 @@
         "arch.meta.updatedText": "更新于 {value}",
         "arch.meta.noteText": "备注：{value}",
         "arch.guard.detail": "线上 {online} / 本地 {local}",
+        "arch.revive": "重新启用",
+        "arch.reviveTitle": "复制一份到待发区，可以改，也可以再发一次",
+        "arch.reviveBusy": "复制中…",
+        "toast.revived": "已复制到待发区",
+        "toast.reviveFailed": "重新启用失败：",
         "toast.copied": "已复制{what}（{method}）",
         "toast.copiedEn": "英文主推",
         "toast.copiedZh": "中文回复",
@@ -223,6 +228,11 @@
         "arch.meta.updatedText": "Updated {value}",
         "arch.meta.noteText": "Note: {value}",
         "arch.guard.detail": "online {online} / local {local}",
+        "arch.revive": "Reuse",
+        "arch.reviveTitle": "Copy this into the to-send list — edit it, or post it again",
+        "arch.reviveBusy": "Copying…",
+        "toast.revived": "Copied into the to-send list",
+        "toast.reviveFailed": "Could not reuse this draft: ",
         "toast.copied": "Copied {what} ({method})",
         "toast.copiedEn": "the English post",
         "toast.copiedZh": "the Chinese reply",
@@ -670,6 +680,9 @@
       '<button class="primary" id="saveBtn">' + esc(T("wb.save")) + "</button>" +
       '<button id="copiedBtn">' + esc(T("wb.markCopied")) + "</button>" +
       '<button class="primary" id="publishedBtn"' + (d.guard ? " disabled" : "") + ">" + esc(T("wb.publish")) + "</button>" +
+      ((d.status === "published" || d.status === "discarded")
+        ? '<button id="reviveBtn" title="' + esc(T("arch.reviveTitle")) + '">' + esc(T("arch.revive")) + "</button>"
+        : "") +
       '<div class="spacer"></div>' +
       '<button class="danger" id="discardBtn">' + esc(T("wb.discard")) + "</button>" +
       "</div>";
@@ -696,6 +709,8 @@
     });
     var rerender = $("rerenderBtn");
     if (rerender) rerender.addEventListener("click", rerenderCard);
+    var reviveBtn = $("reviveBtn");
+    if (reviveBtn) reviveBtn.addEventListener("click", reviveSelected);
     $("saveBtn").addEventListener("click", saveEdit);
     $("copiedBtn").addEventListener("click", function () { setStatus("copied"); });
     $("publishedBtn").addEventListener("click", publish);
@@ -792,6 +807,20 @@
     if (!S.selected) return;
     if (!confirm(T("wb.confirm.discard"))) return;
     await setStatus("discarded");
+  }
+
+  // 旧文新发：复制一份回待发区；原条目状态与台账都不动
+  async function reviveSelected() {
+    if (!S.selected) return;
+    var id = S.selected.id;
+    try {
+      var r = await api(API + "/drafts/" + encodeURIComponent(id) + "/revive", { method: "POST" });
+      await refreshAll();
+      if (r && r.draft && r.draft.id) await openDraft(r.draft.id);
+      toast(T("toast.revived"));
+    } catch (e) {
+      toast(T("toast.reviveFailed") + e.message, true);
+    }
   }
 
   async function rerenderCard() {

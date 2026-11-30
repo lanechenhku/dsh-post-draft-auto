@@ -131,7 +131,7 @@ test("copy 缺 id 返回 404", async function () {
 // ---------- 已发/丢弃条目的展开详情：只读、按需取正文 ----------
 
 test("GET /post-draft/text 一次返回完整 EN/ZH + 来源等元信息", async function () {
-  const created = makeDraft({ sourceKey: "manual:test:text-basic", title: "Text endpoint draft" });
+  const created = makeDraft({ sourceKey: "site:test:text-basic", title: "Text endpoint draft" });
   const id = created.draft.id;
   const res = fakeRes();
   await findRoute("/post-draft/text").handler({ method: "GET", url: "/post-draft/text?id=" + id }, res);
@@ -189,7 +189,7 @@ test("GET /post-draft/text 只读：已发条目的状态/台账不因读取而�
 });
 
 test("GET /post-draft/text 已发条目带 publishedAt 与 history 里的备注", async function () {
-  const created = makeDraft({ sourceKey: "manual:test:text-published", title: "Posted with a note" });
+  const created = makeDraft({ sourceKey: "site:test:text-published", title: "Posted with a note" });
   const id = created.draft.id;
   const set = store.setStatus(id, "published", { note: "posted from the panel" });
   assert.equal(set.ok, true);
@@ -211,5 +211,105 @@ test("GET /post-draft/text 缺 id 400、找不到 404", async function () {
   await findRoute("/post-draft/text").handler({ method: "GET", url: "/post-draft/text?id=nope" }, notFound);
   assert.equal(notFound.state.status, 404);
   assert.equal(JSON.parse(notFound.state.body).error, "draft-not-found");
+});
+
+
+
+test("GET /post-draft/copy 只读：已发条目的状态与台账不因复制而改动", async function () {
+  const a = store.listDrafts().find(function (d) { return d.sourceKey === "paper:test:web-api"; });
+  assert.equal(a.status, "published");
+  const file = store.draftFile(a.id);
+  const before = fs.readFileSync(file, "utf8");
+  const ledgerBefore = fs.readFileSync(store.POSTED_FILE, "utf8");
+  const res = fakeRes();
+  await findRoute("/post-draft/copy").handler({ method: "GET", url: "/post-draft/copy?id=" + a.id + "&part=en" }, res);
+  assert.equal(res.state.status, 200);
+  assert.equal(store.getDraft(a.id).status, "published", "复制不能把已发改回 copied/drafted");
+  assert.equal(fs.readFileSync(file, "utf8"), before);
+  assert.equal(fs.readFileSync(store.POSTED_FILE, "utf8"), ledgerBefore, "复制不能动台账");
+});
+
+// ---------- 重新启用：POST /post-draft/revive（复制一份回待发区） ----------
+
+function reviveReq(payload, method) {
+  const body = typeof payload === "string" ? payload : JSON.stringify(payload);
+  return {
+    method: method || "POST",
+    url: "/post-draft/revive",
+    on(evt, cb) { if (evt === "data") cb(Buffer.from(body)); if (evt === "end") cb(); }
+  };
+}
+
+test("POST /post-draft/revive：已发条目复制成新草稿，原条目与台账一个字都不变", async function () {
+  const created = makeDraft({ sourceKey: "site:test:revive-1", title: "Revive me" });
+  const id = created.draft.id;
+  assert.equal(store.setStatus(id, "published", { note: "already out" }).ok, true);
+  const before = store.getDraft(id);
+  const postedBefore = store.readPosted().length;
+
+  const res = fakeRes();
+  await findRoute("/post-draft/revive").handler(reviveReq({ id: id }), res);
+  assert.equal(res.state.status, 200);
+  const payload = JSON.parse(res.state.body);
+  assert.equal(payload.ok, true);
+  assert.equal(payload.from, id);
+  const d = payload.draft;
+  assert.notEqual(d.id, id, "必须是新草稿，不是原地改状态");
+  assert.equal(d.status, "drafted");
+  assert.equal(d.enText, before.enText);
+  assert.equal(d.zhText, before.zhText);
+  assert.equal(store.getDraft(d.id).revivedFrom, id, "新草稿要指回原 id");
+  assert.ok(d.history.some(function (h) { return h.event === "revived"; }));
+
+  assert.equal(store.getDraft(id).status, "published", "原条目不能被改回 drafted/copied");
+  assert.deepEqual(store.getDraft(id), before, "原已发条目一个字都不能变");
+  assert.equal(store.readPosted().length, postedBefore, "台账不能因为启用而变动");
+
+  const list = fakeRes();
+  await findRoute("/post-draft/list").handler({ method: "GET", url: "/post-draft/list" }, list);
+  const row = JSON.parse(list.state.body).drafts.find(function (x) { return x.id === d.id; });
+  assert.ok(row, "新草稿要出现在列表里");
+  assert.equal(row.status, "drafted");
+  assert.equal(row.enText, undefined, "列表仍然不带正文");
+});
+
+test("POST /post-draft/revive：同一篇连续启用两次都成功（sourceKey 去重不会误拦）", async function () {
+  const created = makeDraft({ sourceKey: "site:test:revive-twice", title: "Twice" });
+  const id = created.draft.id;
+  assert.equal(store.setStatus(id, "published").ok, true);
+
+  const one = fakeRes();
+  await findRoute("/post-draft/revive").handler(reviveReq({ id: id }), one);
+  const two = fakeRes();
+  await findRoute("/post-draft/revive").handler(reviveReq({ id: id }), two);
+  assert.equal(one.state.status, 200);
+  assert.equal(two.state.status, 200);
+  const a = JSON.parse(one.state.body).draft;
+  const b = JSON.parse(two.state.body).draft;
+  assert.notEqual(a.id, b.id);
+  assert.notEqual(store.getDraft(a.id).sourceKey, store.getDraft(b.id).sourceKey, "两条副本不能撞 sourceKey");
+  assert.equal(store.listDrafts().filter(function (x) { return x.revivedFrom === id; }).length, 2);
+  assert.equal(store.getDraft(id).status, "published");
+});
+
+test("POST /post-draft/revive：待发条目 409、缺 id 400、不存在 404、GET 405", async function () {
+  const drafted = makeDraft({ sourceKey: "site:test:revive-drafted", title: "Still waiting" });
+  let res = fakeRes();
+  await findRoute("/post-draft/revive").handler(reviveReq({ id: drafted.draft.id }), res);
+  assert.equal(res.state.status, 409);
+  assert.equal(JSON.parse(res.state.body).error, "bad-status");
+
+  res = fakeRes();
+  await findRoute("/post-draft/revive").handler(reviveReq({}), res);
+  assert.equal(res.state.status, 400);
+
+  res = fakeRes();
+  await findRoute("/post-draft/revive").handler(reviveReq({ id: "nope" }), res);
+  assert.equal(res.state.status, 404);
+  assert.equal(JSON.parse(res.state.body).error, "draft-not-found");
+
+  res = fakeRes();
+  await findRoute("/post-draft/revive").handler({ method: "GET", url: "/post-draft/revive?id=x" }, res);
+  assert.equal(res.state.status, 405);
 });
 

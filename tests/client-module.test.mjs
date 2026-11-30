@@ -684,7 +684,7 @@ test("已发条目：整行是可聚焦 button，默认一行摘要；点一下�
   assert.equal(leafText(again).indexOf("Second paragraph"), -1);
 });
 
-test("已发条目：展开区是只读的 —— 除失败重试外没有任何按钮（不会把已发改回 copied/drafted）", async function () {
+test("已发条目：展开区唯一的动作是「重新启用」，没有复制/标记已发这类会改原条目状态的按钮", async function () {
   const r = makeRenderer();
   const props = { draft: archivedDraft(), lang: "zh", fetchText: function () { return Promise.resolve(archivedDetail()); } };
   archivedButton(archivedCardTree(r, props)).props.onClick();
@@ -693,7 +693,81 @@ test("已发条目：展开区是只读的 —— 除失败重试外没有任何
   const detail = detailNode(open);
   assert.ok(detail, "详情区要挂在卡片里");
   const inner = flattenRaw(detail).filter(function (n) { return n.type === "button"; });
-  assert.deepEqual(inner, [], "已发展开区只能读：不能出现复制/标记已发等会改状态的按钮");
+  assert.equal(inner.length, 1, "展开区只该有一个动作按钮（重新启用）");
+  assert.equal(inner[0].props["data-archived-revive"], "d-pub");
+  assert.equal(inner[0].props.type, "button", "原生 button，Tab + Enter/Space 可达");
+  assert.equal(inner[0].props.title, "复制一份到待发区，可以改，也可以再发一次", "title 要写清后果");
+});
+
+test("已发条目：点「重新启用」只调一次宿主动作，进行中禁用（防连点复制出两份）", async function () {
+  const r = makeRenderer();
+  const calls = [];
+  let release = null;
+  const props = {
+    draft: archivedDraft(),
+    lang: "zh",
+    fetchText: function () { return Promise.resolve(archivedDetail()); },
+    onRevive: function (id) {
+      calls.push(id);
+      return new Promise(function (resolve) { release = resolve; });
+    }
+  };
+  archivedButton(archivedCardTree(r, props)).props.onClick();
+  await tick();
+
+  const findRevive = function () {
+    return archivedCardTree(r, props).filter(function (n) {
+      return n.type === "button" && n.props && n.props["data-archived-revive"] === "d-pub";
+    })[0];
+  };
+  const idle = findRevive();
+  assert.ok(idle, "展开区要有「重新启用」按钮");
+  assert.ok(textOf(idle).indexOf("重新启用") !== -1);
+
+  idle.props.onClick();
+  await tick();
+  assert.deepEqual(calls, ["d-pub"], "只调一次，不自己复制正文");
+  const busy = findRevive();
+  assert.equal(busy.props.disabled, true, "请求没回来之前要禁用，避免连点出两份");
+  assert.ok(textOf(busy).indexOf("复制中") !== -1);
+  busy.props.onClick();
+  await tick();
+  assert.deepEqual(calls, ["d-pub"], "禁用期间再点不能再发请求");
+
+  release({ ok: true, draft: { id: "d-new" } });
+  await tick();
+  await tick();
+  const back = findRevive();
+  assert.equal(back.props.disabled, false, "成功后按钮恢复可用");
+  assert.ok(textOf(back).indexOf("重新启用") !== -1);
+});
+
+test("已发条目：重新启用失败时按钮恢复可用，不把展开区卡死", async function () {
+  const r = makeRenderer();
+  let attempts = 0;
+  const props = {
+    draft: archivedDraft(),
+    lang: "zh",
+    fetchText: function () { return Promise.resolve(archivedDetail()); },
+    onRevive: function () {
+      attempts += 1;
+      return Promise.reject(new Error("HTTP 500"));
+    }
+  };
+  archivedButton(archivedCardTree(r, props)).props.onClick();
+  await tick();
+  const findRevive = function () {
+    return archivedCardTree(r, props).filter(function (n) {
+      return n.type === "button" && n.props && n.props["data-archived-revive"] === "d-pub";
+    })[0];
+  };
+  findRevive().props.onClick();
+  await tick();
+  await tick();
+  const back = findRevive();
+  assert.equal(attempts, 1);
+  assert.equal(back.props.disabled, false, "失败也要恢复，不能永远禁用");
+  assert.ok(textOf(back).indexOf("重新启用") !== -1);
 });
 
 test("已发条目：取正文失败要看得见，并能重试", async function () {
@@ -807,5 +881,24 @@ test("取正文：只读 GET /post-draft/text，id 正确编码，结果解包 d
   });
   assert.deepEqual(calls, [{ path: "/post-draft/text?id=d-abc", init: { method: "GET" }, label: "" }]);
   assert.equal(draft.enText, "EN");
+});
+
+
+test("重新启用：POST /post-draft/revive 只传 id，并解包新草稿", async function () {
+  const mod = loadClient();
+  const calls = [];
+  const draft = await mod.__internals.reviveArchived("d-pub", {
+    fetchJson: function (path, init, label) {
+      calls.push({ path: path, init: init, label: label });
+      return Promise.resolve({ ok: true, from: "d-pub", draft: { id: "d-new", status: "drafted" } });
+    }
+  });
+  assert.deepEqual(calls, [{
+    path: "/post-draft/revive",
+    init: { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: "d-pub" }) },
+    label: ""
+  }]);
+  assert.equal(draft.id, "d-new");
+  assert.equal(draft.status, "drafted");
 });
 

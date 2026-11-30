@@ -44,8 +44,8 @@ test("apply(ctx) 在 webServer 可用时注册侧栏面板的全部路由", asyn
   const exact = routes.filter(function (r) { return r.kind === "exact"; }).map(function (r) { return r.path; }).sort();
   assert.deepEqual(exact,
     ["/post-draft/copy", "/post-draft/draft", "/post-draft/list", "/post-draft/mark-posted",
-      "/post-draft/rewrite-prompt", "/post-draft/send-prompt", "/post-draft/target", "/post-draft/text",
-      "/post-draft/tones"]);
+      "/post-draft/revive", "/post-draft/rewrite-prompt", "/post-draft/send-prompt",
+      "/post-draft/target", "/post-draft/text", "/post-draft/tones"]);
   // 工作台同源挂载走 prefix（静态页 / 卡片图 / 工作台接口），DSH webServer 按最长前缀匹配
   const prefix = routes.filter(function (r) { return r.kind === "prefix"; }).map(function (r) { return r.path; }).sort();
   assert.deepEqual(prefix, ["/post-draft/api", "/post-draft/media", "/post-draft/workbench"]);
