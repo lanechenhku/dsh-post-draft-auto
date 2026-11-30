@@ -25,6 +25,11 @@ run(["--virtual-time-budget=3000", "--window-size=460,760", "--screenshot=" + pa
 const size = fs.existsSync(path.join(here, "panel.png")) ? fs.statSync(path.join(here, "panel.png")).size : 0;
 console.log("panel.png bytes=" + size);
 
+// 展开态：待补 / guard 两行都点开（docs/panel-expanded.png）
+run(["--virtual-time-budget=3000", "--window-size=460,860", "--screenshot=" + path.join(here, "panel-expanded.png")], "panel-expanded.png", "?expand=1");
+const sizeExpanded = fs.existsSync(path.join(here, "panel-expanded.png")) ? fs.statSync(path.join(here, "panel-expanded.png")).size : 0;
+console.log("panel-expanded.png bytes=" + sizeExpanded);
+
 // 复制链路：自动点「复制 EN」，把 toast + 真正进入剪贴板的文本 dump 出来
 const dom = run(["--virtual-time-budget=4000", "--window-size=1010,760", "--dump-dom"], "copy-dump", "?copy=1");
 if (dom.stdout) {
