@@ -30,6 +30,11 @@ run(["--virtual-time-budget=3000", "--window-size=460,860", "--screenshot=" + pa
 const sizeExpanded = fs.existsSync(path.join(here, "panel-expanded.png")) ? fs.statSync(path.join(here, "panel-expanded.png")).size : 0;
 console.log("panel-expanded.png bytes=" + sizeExpanded);
 
+// 已发展开态：点开「已发/丢弃」组，再展开第一条已发条目，读回完整 EN/ZH（docs/panel-archived-open.png）
+run(["--virtual-time-budget=5000", "--window-size=460,1000", "--screenshot=" + path.join(here, "panel-archived-open.png")], "panel-archived-open.png", "?archived=1");
+const sizeArchived = fs.existsSync(path.join(here, "panel-archived-open.png")) ? fs.statSync(path.join(here, "panel-archived-open.png")).size : 0;
+console.log("panel-archived-open.png bytes=" + sizeArchived);
+
 // 复制链路：自动点「复制 EN」，把 toast + 真正进入剪贴板的文本 dump 出来
 const dom = run(["--virtual-time-budget=4000", "--window-size=1010,760", "--dump-dom"], "copy-dump", "?copy=1");
 if (dom.stdout) {

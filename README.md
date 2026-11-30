@@ -121,9 +121,10 @@ node bin/post-tool.mjs post_mark_posted --json '{"id":"<draft-id>"}'
 - 位置：**右侧栏的页签选择器**里，名字「✍ X 出稿」（英文界面 **Outbox for X**）；装好（或更新）插件后要**完全退出 DSH（⌘Q）再启动**才会出现，客户端半部分在启动时加载
 - 每张草稿卡片：标题 + 右上角状态胶囊、第二行 `AI 生成 / 模板生成` 与 `EN n/280 ZH n/280`（超了变红）、guard 红条；**待补/guard 默认压成一行告警，点整行就地展开全部条目**（是一个 `<button>`，Tab 到它、Enter/Space 展开，再点收起；`title` 悬停只是附加，不是唯一入口）
 - 按钮分两组：主按钮**复制 EN**（更醒目）、次级**复制 ZH**（都是服务端去过 markdown 的纯文本；剪贴板被拒时退化成选中文本，按 ⌘C），分隔线后是弱化的**编辑 / 重新生成 / 语气**，最右是**已发**（写台账；已发或被 guard 挡住时禁用）
+- 「已发/丢弃」收成一条折叠组（`已发 n · 丢弃 n`）：组里每条仍是一行摘要，**点整行就地展开**完整 EN / ZH 正文和来源+版本、发布（或更新）时刻、备注、当时被 guard 拦下的原因；正文是点开时才按 id 从 `GET /post-draft/text` 取的（列表接口仍不带正文），展开区只读，不放任何会改状态的按钮
 - 顶部**「工作台」按钮**：在新标签页打开同源的完整工作台（编辑正文、重新渲染卡片、看事实表都在那边），端口和路径都不用记
 - **面板是只读视图**：卡片上的「编辑」只改正文，改完仍回列表；重新渲染卡片、看事实表、扫描源都在网页工作台（点上面的「工作台」按钮直接打开），面板不提供删除
-- 数据走宿主半部分注册的同源接口 `GET /post-draft/list`、`GET /post-draft/copy`、`POST /post-draft/mark-posted`，**不依赖 4789 那个进程**（网页工作台不开也能用）
+- 数据走宿主半部分注册的同源接口 `GET /post-draft/list`、`GET /post-draft/text`（已发/丢弃展开时读正文）、`GET /post-draft/copy`、`POST /post-draft/mark-posted`，**不依赖 4789 那个进程**（网页工作台不开也能用）
 
 ## 硬性约束
 
@@ -439,12 +440,18 @@ workbench:
   stripped server-side; if the clipboard is refused it selects the text and asks you to press ⌘C); after a
   divider the quieter **edit / rewrite / tone**, and on the far right **posted** (writes the ledger; disabled
   once published or while guarded)
+- Posted / discarded drafts fold into one group (`Posted n · Discarded n`): each row stays a one-line
+  summary, and **clicking the row expands it in place** to the full EN / ZH text plus source + version,
+  posted (or updated) time, note, and the guard reason if one held it back; the text is fetched lazily by
+  id from `GET /post-draft/text` (the list route still carries no body) and the expanded area is read-only —
+  it has no button that could change a draft's status
 - A **"Workbench"** button at the top opens the full same-origin workbench in a new tab (editing, card
   re-render and the fact table live there) — no port or path to remember
 - **The panel is a read-only view**: editing copy or re-drafting still means the web workbench (the button
   above opens it) or asking the agent; it offers no edit / delete / re-render
-- Data comes from three same-origin routes the host half registers — `GET /post-draft/list`,
-  `GET /post-draft/copy`, `POST /post-draft/mark-posted` — and **does not depend on the 4789 process**
+- Data comes from same-origin routes the host half registers — `GET /post-draft/list`,
+  `GET /post-draft/text` (body for an expanded posted/discarded row), `GET /post-draft/copy`,
+  `POST /post-draft/mark-posted` — and **does not depend on the 4789 process**
   (the panel works with the web workbench closed)
 
 ## Hard rules
