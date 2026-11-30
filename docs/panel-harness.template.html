@@ -41,6 +41,14 @@ function textResponse(text, status) {
 window.fetch = function (url) {
   const target = String(url);
   if (target.indexOf("/post-draft/list") === 0) return jsonResponse(window.__HARNESS__.data);
+  // 语气列表（面板启动时会拉一次；桩掉，避免误显示「宿主还是旧版本」）
+  if (target.indexOf("/post-draft/tones") === 0) {
+    return jsonResponse({ ok: true, tones: [{ id: "neutral", label: "中性", labelEn: "Neutral" }] });
+  }
+  // 工作台入口的探测：返回带标记的页面，模拟「宿主已经挂上工作台」
+  if (target.indexOf("/post-draft/workbench/") === 0) {
+    return textResponse('<!doctype html><meta name="post-draft-workbench" content="1">');
+  }
   if (target.indexOf("/post-draft/mark-posted") === 0) return jsonResponse({ ok: true, status: "published" });
   if (target.indexOf("/post-draft/copy") === 0) {
     const idMatch = target.match(/id=([^&]*)/);

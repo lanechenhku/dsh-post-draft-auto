@@ -93,6 +93,16 @@ node bin/post-tool.mjs post_mark_posted --json '{"id":"<draft-id>"}'
 - **事实表**：正文里每个版本号/日期/摘要都能点回 `sourceUrl`；**待补清单**单列，抽不到的信息显示成 `⟨待补：…⟩`
 - **底部动作**：保存修改 / 标记已复制 / **已发到 X**（写台账，只追加）
 
+**两种打开方式，同一份页面、同一份数据**（`drafts/` `media/` `state/` 只有一份）：
+
+| 开法 | 地址 | 什么时候用 |
+|---|---|---|
+| 侧栏「✍ 出稿」面板顶部的**「工作台」**按钮 | 宿主同源 `/post-draft/workbench/`：不占端口、不用 `npm start` | 装了插件并重启过 DSH：点一下就在新标签页打开 |
+| 独立进程 | `npm start` → `http://127.0.0.1:4789` | 没装插件、只用 CLI，或者想单独开一个窗口 |
+
+按钮只在宿主真的挂了这条路由时才出现（面板启动时探一次，认页面里的 `post-draft-workbench` 标记）；
+宿主还是旧版本时按钮**直接不显示**，不会点了白 404。
+
 **侧栏「✍ 出稿」面板**（v0.3.0 起随插件提供）—— 不开网页工作台也能看草稿：
 
 ![侧栏「✍ 出稿」面板：草稿列表、AI/模板标签、计权字数、复制与已发按钮](https://raw.githubusercontent.com/lanechenhku/dsh-post-draft-auto/main/docs/panel.png)
@@ -102,7 +112,8 @@ node bin/post-tool.mjs post_mark_posted --json '{"id":"<draft-id>"}'
 - 位置：**右侧栏的页签选择器**里，名字「✍ 出稿」；装好（或更新）插件后要**完全退出 DSH（⌘Q）再启动**才会出现，客户端半部分在启动时加载
 - 每张草稿卡片：标题、`AI 生成 / 模板生成`、状态、`EN n/280 · ZH n/280`（超了变红）、guard 红条、待补前 4 条
 - 三个按钮：**复制 EN**、**复制 ZH**（都是服务端去过 markdown 的纯文本；剪贴板被拒时退化成选中文本，按 ⌘C）、**已发**（写台账；已发或被 guard 挡住时禁用）
-- **面板是只读视图**：改文案、重新出稿仍走网页工作台或让 agent 重写；面板不提供编辑 / 删除 / 重新渲染
+- 顶部**「工作台」按钮**：在新标签页打开同源的完整工作台（编辑正文、重新渲染卡片、看事实表都在那边），端口和路径都不用记
+- **面板是只读视图**：改文案、重新出稿仍走网页工作台（点上面的「工作台」按钮直接打开）或让 agent 重写；面板不提供编辑 / 删除 / 重新渲染
 - 数据走宿主半部分注册的同源接口 `GET /post-draft/list`、`GET /post-draft/copy`、`POST /post-draft/mark-posted`，**不依赖 4789 那个进程**（网页工作台不开也能用）
 
 ## 硬性约束
@@ -159,8 +170,9 @@ discovered → drafted → copied → published
 - **全本地**：草稿、卡片图、状态、台账都在本机 `drafts/` `media/` `state/`，没有云端、没有账号、没有同步
 - **不存凭据**：没有 token、没有 cookie、没有 `.env` 读取逻辑——「自动发布」这件事在代码层面不成立
 - **网络只有只读公开接口**：你显式调用的 `post_facts` 才会去 npm registry、`api.biorxiv.org`、`example.com/version.json` 或你给的 `url` 取一次；GitHub Releases 源默认关闭（私有仓库未认证会 404，要开得加 token，本工具不当凭据容器）
-- **只绑 `127.0.0.1`，但没有鉴权**：网页工作台自己起在 4789；侧栏面板的三个接口挂在 DSH 宿主自己的 webServer 上
-  （和 GUI 同源，不新开端口）。两处都没有登录校验——能碰到 DSH GUI 或 4789 的人都能读草稿、点「已发」，别把它们暴露到公网
+- **只绑 `127.0.0.1`，但没有鉴权**：网页工作台有两条入口——独立进程 `npm start` 起在 4789；或由插件挂在 DSH 宿主自己的
+  webServer 上（页面 `/post-draft/workbench/`，它用的接口 `/post-draft/api/*`，**和 GUI 同源、不新开端口**）。
+  两处都没有登录校验——能碰到 DSH GUI 或 4789 的人都能读草稿、点「已发」、打开工作台，别把它们暴露到公网
 - **草稿不会误提交**：`drafts/`、`media/`、`state/` 都在 `.gitignore` 里（里面有未发布内容）
 
 ## 安装
@@ -176,8 +188,9 @@ desktop profile 由 Electron 独占，**不能用 `dsh plugin --profile desktop 
 4. **完全退出 DSH（⌘Q）再启动**
 
 只加依赖、不加 `dsh.profile.bundles` 不会加载——DSH 只从 bundles 层挂载插件。
-插件做三件事：**注册四个工具**、**往系统提示里加一段「怎么用这些工具写稿」的公告**、**给右侧栏加「✍ 出稿」页签**
-（数据来自宿主上的三个 `/post-draft/*` 同源接口）。装或更新后必须**完全退出 DSH 再启动**，否则浏览器半部分不会加载。
+插件做四件事：**注册四个工具**、**往系统提示里加一段「怎么用这些工具写稿」的公告**、**给右侧栏加「✍ 出稿」页签**
+（数据来自宿主上的 `/post-draft/*` 同源接口）、**把网页工作台挂到宿主的 `/post-draft/workbench/`**（面板顶部的「工作台」
+按钮就是它，不用 `npm start`）。装或更新后必须**完全退出 DSH 再启动**，否则浏览器半部分不会加载。
 装法就是把本仓库以 `link:` 依赖加进 DSH profile 的 `package.json`，再把这个包名写进 `dsh.profile.bundles`，重启 DSH 即生效（回滚：还原那份 `package.json` 备份后再重启）。
 
 ### 不装插件（npm 包或源码都行）
@@ -378,6 +391,17 @@ The screenshot above is real (a preprint draft open in the workbench; the draft 
   **to-fill list** shows anything that could not be sourced as `⟨todo: …⟩`
 - **Bottom actions**: save edits / mark copied / **posted to X** (appends to the ledger)
 
+**Two ways in, one page and one data root** (there is only one `drafts/` `media/` `state/`):
+
+| How | URL | When |
+|---|---|---|
+| The **"Workbench"** button at the top of the "✍ 出稿" sidebar panel | Same origin as the host: `/post-draft/workbench/` — no extra port, no `npm start` | Plugin installed and DSH restarted: one click opens it in a new tab |
+| Standalone process | `npm start` → `http://127.0.0.1:4789` | No plugin, CLI only, or you want a separate window |
+
+The button only shows when the host really serves that route (the panel probes once on mount and looks for the
+`post-draft-workbench` marker in the page); on an older host the button is **hidden outright**, so it never
+opens a blank 404.
+
 **Sidebar "✍ 出稿" panel** (shipped with the plugin since v0.3.0) — the draft list without opening the web
 workbench:
 
@@ -392,8 +416,10 @@ workbench:
 - Three buttons per row: **copy EN**, **copy ZH** (plain text, markdown already stripped server-side; if the
   clipboard is refused it selects the text and asks you to press ⌘C), and **posted** (writes the ledger;
   disabled once published or while guarded)
-- **The panel is a read-only view**: editing copy or re-drafting still means the web workbench or asking the
-  agent; it offers no edit / delete / re-render
+- A **"Workbench"** button at the top opens the full same-origin workbench in a new tab (editing, card
+  re-render and the fact table live there) — no port or path to remember
+- **The panel is a read-only view**: editing copy or re-drafting still means the web workbench (the button
+  above opens it) or asking the agent; it offers no edit / delete / re-render
 - Data comes from three same-origin routes the host half registers — `GET /post-draft/list`,
   `GET /post-draft/copy`, `POST /post-draft/mark-posted` — and **does not depend on the 4789 process**
   (the panel works with the web workbench closed)
@@ -461,9 +487,10 @@ discovered → drafted → copied → published
 - **Network access is read-only and public**: only an explicit `post_facts` call reaches the npm registry,
   `api.biorxiv.org`, `example.com/version.json` or the `url` you supplied. The GitHub Releases source is off by
   default (a private repo 404s without a token, and this tool is not a credential store)
-- **Binds `127.0.0.1` only, and has no auth**: the web workbench listens on 4789, and the panel's three routes
-  ride the DSH host's own server (same origin as the GUI, no extra port). Neither has a login: anyone who can
-  reach the GUI or 4789 can read drafts and mark them posted — keep both off the internet
+- **Binds `127.0.0.1` only, and has no auth**: the web workbench has two entry points — the standalone process
+  on 4789, or the copy the plugin mounts on the DSH host's own server (page `/post-draft/workbench/`, its routes
+  `/post-draft/api/*` — **same origin as the GUI, no extra port**). Neither has a login: anyone who can reach the
+  GUI or 4789 can read drafts, mark them posted and open the workbench — keep both off the internet
 - **Drafts cannot be committed by accident**: `drafts/`, `media/` and `state/` are in `.gitignore` (they hold
   unpublished content)
 
@@ -481,9 +508,11 @@ unconditionally. Install by hand:
 4. **Quit DSH completely (⌘Q) and start it again**
 
 The dependency alone does not load the plugin — DSH only mounts what is in the bundles layer. The plugin does
-three things: **registers the four tools**, **adds a short "how to use these tools when drafting" notice to the
-system prompt**, and **adds the "✍ 出稿" tab to the right sidebar** (fed by three same-origin `/post-draft/*`
-routes on the host). Quit DSH completely after installing or updating, otherwise the client half will not load.
+four things: **registers the four tools**, **adds a short "how to use these tools when drafting" notice to the
+system prompt**, **adds the "✍ 出稿" tab to the right sidebar** (fed by same-origin `/post-draft/*` routes on the
+host), and **mounts the web workbench on the host at `/post-draft/workbench/`** (that is the panel's "Workbench"
+button, no `npm start` needed). Quit DSH completely after installing or updating, otherwise the client half will
+not load.
 To install, add this repo as a `link:` dependency in the DSH profile `package.json`, add the package name to `dsh.profile.bundles`, and restart DSH (rollback: restore that `package.json` backup, then restart).
 
 ### Without the plugin (npm package or the source tree)

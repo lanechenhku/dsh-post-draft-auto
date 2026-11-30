@@ -388,3 +388,31 @@ test("设置：新增 sendMode / deliveryMode 默认值与持久化", function (
   assert.equal(back.deliveryMode, "steer");
   assert.equal(mod.__internals.DEFAULT_SETTINGS.sendMode, "send");
 });
+
+// ---------- 网页工作台入口：探测 + 降级 ----------
+
+test("工作台入口：宿主真挂了页面（带标记）才返回 true", async function () {
+  const mod = loadClient();
+  assert.equal(mod.__internals.WORKBENCH_URL, "/post-draft/workbench/");
+  const yes = await mod.__internals.probeWorkbench(async function () {
+    return { ok: true, text: async function () { return '<meta name="post-draft-workbench" content="1">'; } };
+  });
+  assert.equal(yes, true);
+});
+
+test("工作台入口：旧宿主 404 / 回落成 GUI 首页 / 网络错误 → false（按钮直接不显示）", async function () {
+  const mod = loadClient();
+  const missing = await mod.__internals.probeWorkbench(async function () {
+    return { ok: false, status: 404, text: async function () { return ""; } };
+  });
+  assert.equal(missing, false, "旧宿主没有这条路由");
+
+  // DSH 的 fallback 会给未匹配路径返回 200 + SPA 首页，所以不能只看状态码
+  const fallback = await mod.__internals.probeWorkbench(async function () {
+    return { ok: true, text: async function () { return "<!doctype html><title>DeepSeek Harness</title>"; } };
+  });
+  assert.equal(fallback, false, "回落到 GUI 首页时也不能显示按钮");
+
+  const boom = await mod.__internals.probeWorkbench(async function () { throw new Error("network"); });
+  assert.equal(boom, false);
+});

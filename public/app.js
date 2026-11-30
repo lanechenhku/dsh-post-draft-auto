@@ -9,6 +9,8 @@
         "app.refresh": "刷新",
         "app.lang": "EN",
         "app.langTitle": "切换到 English",
+        "app.workbench": "工作台",
+        "app.workbenchTitle": "在新标签页打开完整工作台（同源，不需要 npm start / 4789）",
         "loading": "读取中…",
         "empty.title": "还没有草稿",
         "empty.hint": "说一句「我做了 XXX，想发条推特」就会出稿",
@@ -164,6 +166,8 @@
         "app.refresh": "Refresh",
         "app.lang": "中文",
         "app.langTitle": "Switch to Chinese",
+        "app.workbench": "Workbench",
+        "app.workbenchTitle": "Open the full workbench in a new tab (same origin, no npm start / port 4789)",
         "loading": "Loading…",
         "empty.title": "No drafts yet",
         "empty.hint": "Say “I built XXX, want to post it on X” and a draft shows up here",
@@ -339,6 +343,14 @@
   var LANG = I.readLang();
   function T(key, vars) { return I.t(LANG, key, vars); }
 
+  // 同一个页面有两种挂法：4789 独立进程（/api、/media）与 DSH 宿主同源（/post-draft/api、/post-draft/media）。
+  // 挂载点看 URL，不需要服务端注入，两份宿主都能跑。
+  var HOST_PREFIX = (typeof location !== "undefined" && String(location.pathname).indexOf("/post-draft/workbench") === 0)
+    ? "/post-draft" : "";
+  var API = HOST_PREFIX + "/api";
+  var MEDIA = HOST_PREFIX + "/media";
+  function mediaSrc(p) { return p ? MEDIA + p : p; }
+
   var S = { drafts: [], state: null, selected: null, filter: "all", timer: null };
   var STATUS_KEYS = { discovered: "wb.status.discovered", drafted: "status.drafted", copied: "status.copied", published: "status.published", discarded: "status.discarded" };
   var GUARD_KEYS = {
@@ -452,7 +464,7 @@
   // ---------- 列表 ----------
   async function loadList() {
     var q = S.filter === "all" ? "" : "?status=" + encodeURIComponent(S.filter);
-    var r = await api("/api/drafts" + q);
+    var r = await api(API + "/drafts" + q);
     S.drafts = r.drafts || [];
     renderList();
   }
@@ -510,7 +522,7 @@
 
   // ---------- 详情 ----------
   async function openDraft(id) {
-    S.selected = await api("/api/drafts/" + encodeURIComponent(id));
+    S.selected = await api(API + "/drafts/" + encodeURIComponent(id));
     if (location.hash.slice(1) !== id) location.hash = id;
     renderList();
     renderDetail();
@@ -600,7 +612,7 @@
     var d = S.selected;
     if (!d) return;
     var media = d.media || {};
-    var img = media.png || media.svg || "";
+    var img = mediaSrc(media.png || media.svg || "");
     var srcUrl = (d.source && d.source.url) || "";
     var genBadge = d.generatedBy === "model"
       ? '<span class="badge" style="color:#7dd3fc;border-color:#0e4a6b;background:#082f49">' + esc(T("wb.ai")) + "</span>"
@@ -674,7 +686,7 @@
       var ta = $(part + "Text");
       if (!ta) return;
       try {
-        var r = await api("/api/weigh", { method: "POST", body: JSON.stringify({ text: ta.value }) });
+        var r = await api(API + "/weigh", { method: "POST", body: JSON.stringify({ text: ta.value }) });
         setMeter(part, r.weight, r.limit);
       } catch (e) { /* 静默 */ }
     }, 220);
@@ -684,11 +696,11 @@
     if (!S.selected) return;
     if (S.selected.guard) { toast(T("wb.toast.guard") + (S.selected.guard.message || ""), true); return; }
     try {
-      var txt = await api("/api/drafts/" + encodeURIComponent(S.selected.id) + "/copy?part=" + part);
+      var txt = await api(API + "/drafts/" + encodeURIComponent(S.selected.id) + "/copy?part=" + part);
       await copyToClipboard(txt);
       toast(T("wb.toast.copiedN", { n: part === "en" ? 1 : 2, chars: String(txt).length }));
       try {
-        await api("/api/drafts/" + encodeURIComponent(S.selected.id) + "/status", {
+        await api(API + "/drafts/" + encodeURIComponent(S.selected.id) + "/status", {
           method: "POST", body: JSON.stringify({ status: "copied" })
         });
         await refreshAll();
@@ -701,7 +713,7 @@
   async function saveEdit() {
     if (!S.selected) return;
     try {
-      var r = await api("/api/drafts/" + encodeURIComponent(S.selected.id), {
+      var r = await api(API + "/drafts/" + encodeURIComponent(S.selected.id), {
         method: "PATCH",
         body: JSON.stringify({ enText: $("enText").value, zhText: $("zhText").value })
       });
@@ -717,7 +729,7 @@
   async function setStatus(status) {
     if (!S.selected) return;
     try {
-      await api("/api/drafts/" + encodeURIComponent(S.selected.id) + "/status", {
+      await api(API + "/drafts/" + encodeURIComponent(S.selected.id) + "/status", {
         method: "POST", body: JSON.stringify({ status: status })
       });
       await refreshAll();
@@ -738,7 +750,7 @@
       override = true;
     }
     try {
-      await api("/api/drafts/" + encodeURIComponent(d.id) + "/status", {
+      await api(API + "/drafts/" + encodeURIComponent(d.id) + "/status", {
         method: "POST", body: JSON.stringify({ status: "published", override: override })
       });
       await refreshAll();
@@ -763,7 +775,7 @@
   async function rerenderCard() {
     if (!S.selected) return;
     try {
-      var r = await api("/api/drafts/" + encodeURIComponent(S.selected.id) + "/render-card", { method: "POST" });
+      var r = await api(API + "/drafts/" + encodeURIComponent(S.selected.id) + "/render-card", { method: "POST" });
       S.selected.media = r.media;
       renderDetail();
       toast(T("wb.toast.rendered", { engine: r.media.engine }));
@@ -774,12 +786,12 @@
 
   // ---------- 全局 ----------
   async function refreshAll() {
-    S.state = await api("/api/state");
+    S.state = await api(API + "/state");
     await loadList();
     renderSide();
     if (S.selected) {
       try {
-        S.selected = await api("/api/drafts/" + encodeURIComponent(S.selected.id));
+        S.selected = await api(API + "/drafts/" + encodeURIComponent(S.selected.id));
         renderDetail();
       } catch (e) { S.selected = null; }
     }
@@ -790,7 +802,7 @@
     btn.disabled = true;
     btn.textContent = T("wb.collecting");
     try {
-      var r = await api("/api/collect", { method: "POST", body: JSON.stringify({ force: false }) });
+      var r = await api(API + "/collect", { method: "POST", body: JSON.stringify({ force: false }) });
       var created = r.results.filter(function (x) { return x.status === "created"; });
       var errors = r.results.filter(function (x) { return x.status === "error"; });
       var skipped = r.results.filter(function (x) { return x.status === "skipped"; });
@@ -829,7 +841,7 @@
       var text = $("manualText").value.trim();
       if (!text) return;
       try {
-        var r = await api("/api/manual", { method: "POST", body: JSON.stringify({ text: text }) });
+        var r = await api(API + "/manual", { method: "POST", body: JSON.stringify({ text: text }) });
         $("manualText").value = "";
         await refreshAll();
         await openDraft(r.draft.id);
@@ -853,7 +865,7 @@
     // 支持 #d-xxxx 深链（刷新后还能停在同一条草稿上）
     var hash = decodeURIComponent(location.hash.slice(1));
     if (hash) {
-      api("/api/drafts/" + encodeURIComponent(hash)).then(function (d) {
+      api(API + "/drafts/" + encodeURIComponent(hash)).then(function (d) {
         S.selected = d;
         renderList();
         renderDetail();

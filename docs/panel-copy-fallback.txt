@@ -1,3 +1,3 @@
-<b>copy result</b><pre>toast = "已选中文本，请按 ⌘C 复制；execCommand 被拒绝Example preprint: a neutral demo titleAI 生成待发EN 194/280ZH 131/280复制 EN复制 ZH已发example-package模板生成待发EN 84/280ZH 79/280待补 2 处· 要点：一句话说清这次最重要的变化· 链接：仓库 / 发布页复制 EN复制 ZH已发Example product v1.3.0模板生成待发EN 83/280ZH 78/280先别发：本地已 bump、线上还没上线复制 EN复制 ZH已发"
+<b>copy result</b><pre>toast = "已选中文本，请按 ⌘C 复制; execCommand refusedExample preprint: a neutral demo titleAI 生成待发EN 194/280ZH 131/280复制 EN复制 ZH编辑重新生成中性已发example-package模板生成待发EN 84/280ZH 79/280待补 2 处· 要点：一句话说清这次最重要的变化· 链接：仓库 / 发布页复制 EN复制 ZH编辑重新生成中性已发Example product v1.3.0模板生成待发EN 83/280ZH 78/280先别发：本地已 bump、线上还没上线复制 EN复制 ZH编辑重新生成中性已发"
 pasted = ""
 leftover textarea = "New preprint: Example preprint, a neutral demo of the draft desk.\n\n· first bullet from the abstract\n· second bullet, with its source\n\nhttps://example.org/paper"</pre>

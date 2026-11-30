@@ -2,6 +2,31 @@
 
 所有值得记录的变更都写在这里。版本号遵循 semver；本包在 0.x 阶段不承诺 API 稳定。
 
+## Unreleased
+
+### 新增
+- **网页工作台挂进 DSH 宿主（同源）**：插件现在把 `public/index.html` 挂到宿主自己的 webServer 上，
+  稳定路径 `/post-draft/workbench/`——不占第二个进程、不用 `npm start`、不用记端口，和 GUI 同源。
+  `app.js` / `style.css` 用页面里的相对路径加载（4789 那条路也照旧成立）。
+- **侧栏面板顶部加「工作台」按钮**：新标签页打开上面那个同源页面；面板挂载时探一次该路由，旧宿主没有它时
+  按钮直接不显示（不会点了白 404）。
+- **工作台的数据接口也同源挂上**：`/post-draft/api/*`（复用 `lib/server.mjs` 导出的 `handleApi`，与 4789 的
+  `/api/*` 同一份实现）与 `/post-draft/media/*`（卡片图）。前端按 `location.pathname` 自动选 `/api` 还是
+  `/post-draft/api`，所以打开就能用，不是空壳。
+- 静态读取防路径穿越：只读 `public/`，规范化 + realpath 双重校验，`../` 与 `%2e%2e%2f` 一律 404；
+  只接受 GET / HEAD；缺尾斜杠时 302 到 `/post-draft/workbench/`（否则相对资源会解析到上一层）。
+
+### 文档
+- README（中英）：工作台的两种开法（面板按钮 / `npm start` 4789）、「只绑 127.0.0.1、没有鉴权」一段改成
+  「4789 与宿主同源两条入口都没有登录校验」。
+- `docs/侧栏面板.md`：补面板按钮、「工作台同源挂载」三条 prefix 路由与探测/降级说明。
+
+### 测试
+- 131 → 143 通过。新增 `tests/workbench.test.mjs`（10 条：首页 200 + `text/html`、`app.js`/`style.css` 可取、
+  缺尾斜杠 302、`../` 与编码穿越 404、未知文件 404、非 GET 405、HEAD 无 body、卡片图可取、`/post-draft/api/*`
+  镜像与 4789 结果一致、`ROUTE_PATHS` 含新路由）；`tests/client-module.test.mjs` 加 2 条探测/降级用例；
+  `tests/plugin.test.mjs` 的路由断言改成 exact / prefix 分开比对。
+
 ## 0.3.8 — 2026-11-18
 
 ### 修正
